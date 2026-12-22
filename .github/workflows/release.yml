@@ -1,0 +1,149 @@
+name: Build Obsidian Wall APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: obsidian-wall-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Ensure Android platform 35
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1 || true
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Report unit test results
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          total = fails = 0
+          rows = []
+          for f in sorted(glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml")):
+              r = ET.parse(f).getroot()
+              t = int(r.get("tests")); fl = int(r.get("failures")) + int(r.get("errors"))
+              total += t; fails += fl
+              rows.append(f"| {r.get('name').split('.')[-1]} | {t} | {fl} |")
+              for tc in r.iter("testcase"):
+                  for fail in list(tc.findall("failure")) + list(tc.findall("error")):
+                      msg = (fail.get("message") or "").strip().splitlines()
+                      print(f"::error title={tc.get('classname', '')}.{tc.get('name', '')}::{(msg[0] if msg else 'failed')[:900]}")
+          print("## Unit tests\n")
+          print("| Suite | Tests | Failed |\n| --- | --- | --- |")
+          print("\n".join(rows))
+          print(f"\n**Total: {total} tests, {fails} failed.**")
+          PY
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Check APK and prepare files
+        run: |
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          echo "== APK permissions =="
+          "$AAPT" dump permissions "$APK" | tee permissions.txt
+          echo "== APK badging =="
+          "$AAPT" dump badging "$APK" | grep -E "package:|launchable-activity" | tee -a permissions.txt
+          if ! grep -q "package: name='com.michaellearns.obsidianwall'" permissions.txt; then
+            echo "ERROR: wrong package name in APK"
+            exit 1
+          fi
+          COUNT=$(grep -c "android.permission" permissions.txt || true)
+          if [ "$COUNT" -ne 0 ]; then
+            echo "ERROR: expected zero uses-permission entries in the APK, found $COUNT"
+            exit 1
+          fi
+          MANIFEST=$("$AAPT" dump xmltree "$APK" --file AndroidManifest.xml)
+          for NEEDLE in "ObsidianWallService" "android.service.wallpaper.WallpaperService" "android.permission.BIND_WALLPAPER" "android.service.wallpaper" "MainActivity"; do
+            if ! printf '%s\n' "$MANIFEST" | grep -q "$NEEDLE"; then
+              echo "ERROR: $NEEDLE missing from the manifest"
+              exit 1
+            fi
+          done
+          VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -1 | cut -d'"' -f2)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p out
+          cp "$APK" "out/obsidian-wall-v${VERSION}-debug.apk"
+          cd out
+          sha256sum "obsidian-wall-v${VERSION}-debug.apk" > "obsidian-wall-v${VERSION}-debug.apk.sha256"
+          cat "obsidian-wall-v${VERSION}-debug.apk.sha256"
+          ls -l
+          cat permissions.txt >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: obsidian-wall-v${{ env.VERSION }}-debug
+          path: out/*
+          if-no-files-found: error
+
+      - name: Ensure release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > release-notes.md <<NOTES
+          Obsidian Wall v@V@ (debug APK, fresh install).
+
+          A live wallpaper maker for one phone. Built fresh for Mike. It draws your own design behind the home screen icons: live clock, date, battery, Wi-Fi on/off, a progress bar, shapes, pictures from the gallery, and a slow drifting glow.
+
+          What is in v@V@:
+          - Live wallpaper service with live clock, date, battery, Wi-Fi on/off and a slow glow at about 15 frames a second. It stops drawing when the home screen is not visible. No wake lock.
+          - Editor: add text, shape (rectangle, rounded, circle), image and progress bar layers. Tap to select, drag to move, drag the red corner to resize, twist two fingers to rotate. Buttons: EDIT, LAYERS, FWD (bring forward), BACK (send back), DELETE.
+          - Layer screen: words and formula tokens, font size, bold, color, shape, picture picker, bar value and colors, width, height, rotation, opacity, tap action and glow on/off. Saves as you go.
+          - Tap actions on a layer: open an app or open a link (http or https only).
+          - Formula words: \$time\$, \$time12\$, \$date\$, \$day\$, \$batt\$, \$charging\$, \$wifi\$. An unknown word stays as typed.
+          - Presets: two built-ins (Night Clock, Crimson Drift), save the current design as a named preset, load, delete, export to a preset file (with a copy in app storage) and import a preset file.
+          - Help screen with the full word list.
+          - Dark style: near-black canvas, crimson accent #9E2A2B, large touch targets for one hand.
+          - Permissions: none. No uses-permission entries. No internet, no ads, no analytics, no paid libraries. Data stays on the phone.
+
+          Install (phone only):
+          1. Download obsidian-wall-v@V@-debug.apk below.
+          2. If Android asks, allow your browser to install unknown apps.
+          3. Install it. This is a new app, so install it fresh. It is not an update of any other app.
+          4. Open Obsidian Wall and tap SET WALLPAPER, then confirm on the phone's own screen. Or use Settings > Wallpaper and pick Obsidian Wall. It does not change your home screen by itself.
+          5. To change it later, edit the design in the app. The home screen updates by itself.
+
+          Not tested on a phone yet: every screen and the live wallpaper itself. Mike tests on the OnePlus 12 and reports back. See the README for the full list.
+
+          Left out for later: math in formulas, globals, scripting, an animation editor, swipe parallax, extra wallpaper pages, Play Store upload.
+          NOTES
+          sed -i "s/@V@/${VERSION}/g" release-notes.md
+          gh release view "v${VERSION}" > /dev/null 2>&1 || \
+            gh release create "v${VERSION}" --target main --title "Obsidian Wall v${VERSION}" \
+              --notes-file release-notes.md
+
+      - name: Attach APK to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "v${VERSION}" \
+            "out/obsidian-wall-v${VERSION}-debug.apk" \
+            "out/obsidian-wall-v${VERSION}-debug.apk.sha256" --clobber
