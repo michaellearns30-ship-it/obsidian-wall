@@ -12,8 +12,10 @@ import com.michaellearns.obsidianwall.core.COLOR_BG
 import com.michaellearns.obsidianwall.core.Design
 import com.michaellearns.obsidianwall.core.Formula
 import com.michaellearns.obsidianwall.core.FormulaData
+import com.michaellearns.obsidianwall.core.FrameState
 import com.michaellearns.obsidianwall.core.Layer
 import com.michaellearns.obsidianwall.core.LayerType
+import com.michaellearns.obsidianwall.core.Look
 import com.michaellearns.obsidianwall.core.ShapeKind
 import kotlin.math.cos
 import kotlin.math.max
@@ -23,6 +25,8 @@ import kotlin.math.sin
 /**
  * Draws a design on any canvas. Used by the editor preview and by the live
  * wallpaper, so both always show the same picture.
+ * [frame] is the animated state of each layer and of the glow at this moment; null
+ * draws the plain, unanimated design.
  */
 class DesignRenderer {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -35,23 +39,25 @@ class DesignRenderer {
 
     fun draw(
         canvas: Canvas, design: Design, w: Float, h: Float, density: Float,
-        data: FormulaData, timeMs: Long, images: ImageCache?
+        data: FormulaData, timeMs: Long, images: ImageCache?, frame: FrameState? = null
     ) {
         if (w <= 0f || h <= 0f) return
         canvas.drawRect(0f, 0f, w, h, bgPaint)
-        if (design.ambient) drawAmbient(canvas, design.ambientColor, w, h, timeMs)
-        for (layer in design.layers) drawLayer(canvas, layer, w, h, density, data, images)
+        val glowMul = frame?.glowMul ?: 1f
+        if (design.ambient) drawAmbient(canvas, design.ambientColor, w, h, timeMs, glowMul)
+        for (layer in design.layers) drawLayer(canvas, layer, w, h, density, data, images, frame?.looks?.get(layer.id))
     }
 
     /** Three soft blobs that drift very slowly. Cheap to draw at 15 frames a second. */
-    private fun drawAmbient(canvas: Canvas, ambientColor: Long, w: Float, h: Float, timeMs: Long) {
+    private fun drawAmbient(canvas: Canvas, ambientColor: Long, w: Float, h: Float, timeMs: Long, glowMul: Float = 1f) {
         val t = timeMs / 1000.0
+        val g = glowMul.coerceIn(0.2f, 1f)
         blob(canvas, w * (0.25 + 0.20 * sin(t * 0.11)).toFloat(), h * (0.28 + 0.10 * cos(t * 0.09)).toFloat(),
-            w * (0.62 + 0.08 * sin(t * 0.07)).toFloat(), ambientColor, 44)
+            w * (0.62 + 0.08 * sin(t * 0.07)).toFloat(), ambientColor, (44 * g).toInt())
         blob(canvas, w * (0.78 + 0.16 * cos(t * 0.08)).toFloat(), h * (0.62 + 0.12 * sin(t * 0.10)).toFloat(),
-            w * 0.66f, ambientColor, 30)
+            w * 0.66f, ambientColor, (30 * g).toInt())
         blob(canvas, w * (0.50 + 0.28 * sin(t * 0.06 + 1.3)).toFloat(), h * (0.86 + 0.06 * cos(t * 0.07 + 0.5)).toFloat(),
-            w * 0.72f, 0xFF3A4C6EL, 20)
+            w * 0.72f, 0xFF3A4C6EL, (20 * g).toInt())
     }
 
     private fun blob(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Long, alpha: Int) {
@@ -71,18 +77,22 @@ class DesignRenderer {
 
     private fun drawLayer(
         canvas: Canvas, layer: Layer, w: Float, h: Float, density: Float,
-        data: FormulaData, images: ImageCache?
+        data: FormulaData, images: ImageCache?, look: Look?
     ) {
-        val alpha = (layer.opacity.coerceIn(0f, 1f) * 255f).toInt()
+        val on = look != null && look.active
+        val alphaMul = if (on) look!!.alphaMul.coerceIn(0f, 1f) else 1f
+        val alpha = (layer.opacity.coerceIn(0f, 1f) * alphaMul * 255f).toInt()
         if (alpha <= 0) return
-        val cx = layer.x * w
-        val cy = layer.y * h
+        val cx = layer.x * w + (if (on) look!!.dxPx else 0f)
+        val cy = layer.y * h + (if (on) look!!.dyPx else 0f)
         val pw = layer.w * density
         val ph = layer.h * density
 
         canvas.save()
         canvas.translate(cx, cy)
-        canvas.rotate(layer.rotation)
+        canvas.rotate(layer.rotation + (if (on) look!!.rotDelta else 0f))
+        val scale = if (on) look!!.scale else 1f
+        if (scale != 1f && scale > 0f) canvas.scale(scale, scale)
 
         when (layer.type) {
             LayerType.TEXT -> {
@@ -119,9 +129,9 @@ class DesignRenderer {
                     // Centre-crop the picture into the layer box.
                     val boxW = pw
                     val boxH = ph
-                    val scale = max(boxW / bmp.width, boxH / bmp.height)
-                    val visW = boxW / scale
-                    val visH = boxH / scale
+                    val scaleBmp = max(boxW / bmp.width, boxH / bmp.height)
+                    val visW = boxW / scaleBmp
+                    val visH = boxH / scaleBmp
                     val left = (bmp.width - visW) / 2f
                     val top = (bmp.height - visH) / 2f
                     dst.set(-boxW / 2f, -boxH / 2f, boxW / 2f, boxH / 2f)

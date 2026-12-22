@@ -8,16 +8,24 @@ import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import com.michaellearns.obsidianwall.core.AnimEnv
+import com.michaellearns.obsidianwall.core.AnimRuntime
 import com.michaellearns.obsidianwall.core.Design
+import com.michaellearns.obsidianwall.core.FrameState
 import com.michaellearns.obsidianwall.core.Geometry
 import com.michaellearns.obsidianwall.core.Layer
 import com.michaellearns.obsidianwall.core.Wall
+import com.michaellearns.obsidianwall.wall.Watch
+import java.util.Calendar
+import kotlin.math.abs
 import kotlin.math.atan2
 
 /**
  * Shows a design the way the wallpaper shows it (same aspect ratio as the phone screen).
  * In the editor it also handles touch: tap to select, drag to move, corner handle to
  * resize and a two-finger twist to rotate. In the layer screen it is a passive preview.
+ * It plays the layer animations while it is on screen, at the same modest frame rate
+ * as the wallpaper, and stops when it is hidden.
  */
 class EditorView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
@@ -35,6 +43,13 @@ class EditorView @JvmOverloads constructor(
     private val renderer = DesignRenderer()
     private val data = WallData(context)
     private val images = ImageCache(context)
+    private val runtime = AnimRuntime()
+    private val tick = object : Runnable {
+        override fun run() {
+            invalidate()
+            postDelayed(this, PREVIEW_FRAME_MS)
+        }
+    }
     private val canvasRect = RectF()
     private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -51,6 +66,11 @@ class EditorView @JvmOverloads constructor(
     private var design = Design()
     private var selectedId: String? = null
     private var screenAspect = 2.2f
+
+    companion object {
+        /** The preview runs at the same modest rate as the wallpaper: about 15 frames a second. */
+        const val PREVIEW_FRAME_MS = 66L
+    }
 
     private enum class Mode { NONE, DRAG, RESIZE, ROTATE }
     private var mode = Mode.NONE
@@ -95,6 +115,28 @@ class EditorView @JvmOverloads constructor(
         recomputeRect()
     }
 
+    // The preview plays the animations while it is on screen, and stops when it is not.
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        runtime.reset()
+        removeCallbacks(tick)
+        if (windowVisibility == VISIBLE) postDelayed(tick, PREVIEW_FRAME_MS)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(tick)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        removeCallbacks(tick)
+        if (visibility == VISIBLE) {
+            runtime.reset()
+            postDelayed(tick, PREVIEW_FRAME_MS)
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val rect = canvasRect
@@ -104,10 +146,22 @@ class EditorView @JvmOverloads constructor(
         canvas.save()
         canvas.translate(rect.left, rect.top)
         canvas.clipRect(0f, 0f, cw, ch)
-        renderer.draw(
-            canvas, design, cw, ch, density,
-            data.snapshot(System.currentTimeMillis()), SystemClock.elapsedRealtime(), images
+        val now = System.currentTimeMillis()
+        val snap = data.snapshot(now)
+        val cal = Calendar.getInstance()
+        val env = AnimEnv(
+            hour = cal.get(Calendar.HOUR_OF_DAY),
+            minute = cal.get(Calendar.MINUTE),
+            batt = snap.batt,
+            charging = snap.charging,
+            foregroundPkg = Watch.foregroundPkg,
+            musicPlaying = Watch.musicPlaying,
+            accessOn = Watch.connected
         )
+        val frame: FrameState = runtime.frame(
+            design, SystemClock.elapsedRealtime(), env, cw, ch, density, previewTap = true
+        )
+        renderer.draw(canvas, design, cw, ch, density, snap, SystemClock.elapsedRealtime(), images, frame)
         if (interactive) {
             val l = Wall.find(design, selectedId)
             if (l != null) drawSelection(canvas, l, cw, ch)
