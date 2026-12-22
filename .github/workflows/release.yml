@@ -33,7 +33,7 @@ jobs:
       - name: Ensure Android platform 35
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "buile-tools;35.0.0" > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1 || true
 
       - name: Run unit tests
         run: gradle testDebugUnitTest --no-daemon --stacktrace
