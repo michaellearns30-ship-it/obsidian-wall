@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- soft halo -->
+    <path
+        android:fillColor="#1A9E2A2B"
+        android:pathData="M54,28a26,26 0 1,1 -0.01,0" />
+    <!-- clock ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,34a20,20 0 1,1 -0.01,0"
+        android:strokeColor="#FFF6E6"
+        android:strokeWidth="3" />
+    <!-- hands -->
+    <path
+        android:pathData="M54,54L54,40"
+        android:strokeColor="#FFF6E6"
+        android:strokeLineCap="round"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M54,54L64,59"
+        android:strokeColor="#9E2A2B"
+        android:strokeLineCap="round"
+        android:strokeWidth="3" />
+    <!-- battery bar under the ring -->
+    <path
+        android:pathData="M34,76L74,76"
+        android:strokeColor="#3A3A44"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M34,76L60,76"
+        android:strokeColor="#9E2A2B"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+</vector>
