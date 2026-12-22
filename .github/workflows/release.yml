@@ -3,7 +3,7 @@ name: Build Obsidian Wall APK
 on:
   push:
     branches: [main]
-  workflow_dispatch:
+    workflow_dispatch:
 
 permissions:
   contents: write
@@ -33,7 +33,7 @@ jobs:
       - name: Ensure Android platform 35
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "buile-tools;35.0.0" > /dev/null 2>&1 || true
 
       - name: Run unit tests
         run: gradle testDebugUnitTest --no-daemon --stacktrace
@@ -72,16 +72,15 @@ jobs:
           echo "== APK badging =="
           "$AAPT" dump badging "$APK" | grep -E "package:|launchable-activity" | tee -a permissions.txt
           if ! grep -q "package: name='com.michaellearns.obsidianwall'" permissions.txt; then
-            echo "ERROR: wrong package name in APK"
-            exit 1
+            echo "ERROR: wrong package name in APK            exit 1
           fi
           COUNT=$(grep -c "android.permission" permissions.txt || true)
           if [ "$COUNT" -ne 0 ]; then
-            echo "ERROR: expected zero uses-permission entries in the APK, found $COUNT"
+            echo "ERROR: expected zero uses-permission entries in the APK found $COUNT"
             exit 1
           fi
-          MANIFEST=$("$AAPT" dump xmltree "$APK" --file AndroidManifest.xml)
-          for NEEDLE in "ObsidianWallService" "android.service.wallpaper.WallpaperService" "android.permission.BIND_WALLPAPER" "android.service.wallpaper" "MainActivity" "WallNotifyListener" "android.service.notification.NotificationListenerService" "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" "AnimActivity" "AccessActivity"; do
+          MANIFEST=$("$AAPT" dump,xmltree "$APK" --file AndroidManifest.xml)
+          for NEEDLE in "ObsidianwallService" "android.service.wallpaper.WallpaperService" "android.permission.BIND_WALLPAPER" "android.service.wallpaper" "MainActivity" "WallNotifyListener" "android.service.notification.NotificationListenerService" "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" "AnimActivity" "AccessActivity"; do
             if ! printf '%s\n' "$MANIFEST" | grep -q "$NEEDLE"; then
               echo "ERROR: $NEEDLE missing from the manifest"
               exit 1
@@ -124,7 +123,7 @@ jobs:
 
           Install over v0.1.0 (phone only):
           1. Back up any presets you made first: open PRESETS and tap EXPORT CURRENT for each one you want to keep. Your design and presets stay when you install over v0.1.0 (same signing key), but a backup is safe.
-          2. Download obsidian-wall-v@V@-debug.apk below and install it. Do not uninstall v0.1.0 first: uninstalling removes your design and presets.
+          2. Download obsidian-wall-v@V@-debug.apk. Do not uninstall v0.1.0 first: uninstalling removes your design and presets.
           3. Open Obsidian Wall. The home screen keeps showing your design. Select a layer and tap ANIM to add motion.
           4. For APP OPEN or MUSIC PLAYING: tap the NOTIFICATION ACCESS bar on the main screen, then OPEN NOTIFICATION ACCESS SETTINGS, turn on Obsidian Wall, and come back. The bar then says ON.
 
@@ -136,6 +135,7 @@ jobs:
           gh release view "v${VERSION}" > /dev/null 2>&1 || \
             gh release create "v${VERSION}" --target main --title "Obsidian Wall v${VERSION}" \
               --notes-file release-notes.md
+          gh release edit "v${VERSION}" --title "Obsidian Wall v${VERSION}" --notes-file release-notes.md
 
       - name: Attach APK to release
         env:
