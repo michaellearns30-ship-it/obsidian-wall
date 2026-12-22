@@ -177,6 +177,57 @@ object Ui {
         }
     }
 
+    /** A grid of choose-one buttons, in rows of [columns]. The picked button is crimson. */
+    class Choices(
+        context: Context, labels: List<String>, initial: Int, columns: Int = 3, heightDp: Int = 48,
+        private val onPick: (Int) -> Unit
+    ) : LinearLayout(context) {
+        private val buttons = ArrayList<TextView>()
+        var selected: Int = initial.coerceIn(0, (labels.size - 1).coerceAtLeast(0))
+            private set
+
+        init {
+            orientation = VERTICAL
+            val rows = (labels.size + columns - 1) / columns
+            for (r in 0 until rows) {
+                val row = LinearLayout(context)
+                row.orientation = HORIZONTAL
+                for (c in 0 until columns) {
+                    val i = r * columns + c
+                    val lp = LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    lp.setMargins(dp(context, 3), dp(context, 3), dp(context, 3), dp(context, 3))
+                    if (i >= labels.size) {
+                        row.addView(View(context), lp)
+                        continue
+                    }
+                    val b = button(context, labels[i], false, heightDp)
+                    b.setTextSize(11f)
+                    b.setOnClickListener {
+                        select(i)
+                        onPick(i)
+                    }
+                    row.addView(b, lp)
+                    buttons.add(b)
+                }
+                addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            paint()
+        }
+
+        fun select(i: Int) {
+            selected = i
+            paint()
+        }
+
+        private fun paint() {
+            for ((i, b) in buttons.withIndex()) {
+                val on = i == selected
+                b.background = rounded(context, if (on) CRIMSON else SLATE, if (on) 0 else STROKE, 10)
+                b.setTextColor(if (on) CREAM else TEXT)
+            }
+        }
+    }
+
     /** Swatch rows. [selected] is an ARGB Long from the model. */
     fun swatches(context: Context, colors: List<Long>, selected: Long, onPick: (Long) -> Unit): View {
         val wrap = LinearLayout(context)

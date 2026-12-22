@@ -12,9 +12,11 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.michaellearns.obsidianwall.core.Anims
 import com.michaellearns.obsidianwall.core.Design
 import com.michaellearns.obsidianwall.core.MAX_LAYERS
 import com.michaellearns.obsidianwall.core.Wall
+import com.michaellearns.obsidianwall.wall.NotifAccess
 import com.michaellearns.obsidianwall.wall.ObsidianWallService
 
 /** The editor: a live preview of the design, layer tools and the Add buttons. */
@@ -27,9 +29,11 @@ class MainActivity : Activity() {
     private lateinit var selLabel: TextView
     private lateinit var wallBadge: TextView
     private lateinit var btnEdit: TextView
+    private lateinit var btnAnim: TextView
     private lateinit var btnFwd: TextView
     private lateinit var btnBack: TextView
     private lateinit var btnDel: TextView
+    private lateinit var accessBar: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +55,7 @@ class MainActivity : Activity() {
             refreshSelection()
         }
         refreshWallBadge()
+        refreshAccessBar()
     }
 
     private fun dp(v: Int): Int = Ui.dp(this, v)
@@ -84,6 +89,16 @@ class MainActivity : Activity() {
         wallBadge = Ui.text(this, "NOT SET", 11f, Ui.AMBER, true)
         top.addView(wallBadge)
         root.addView(top)
+
+        // Notification access strip: a clear status line, and a tap opens the setup screen.
+        accessBar = Ui.text(this, "", 11.5f, Ui.AMBER, true)
+        accessBar.setPadding(dp(10), dp(7), dp(10), dp(7))
+        accessBar.setBackground(Ui.rounded(this, Ui.SLATE, Ui.STROKE, 8))
+        accessBar.isClickable = true
+        accessBar.setOnClickListener { startActivity(Intent(this, AccessActivity::class.java)) }
+        val accessLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        accessLp.setMargins(0, dp(6), 0, 0)
+        root.addView(accessBar, accessLp)
 
         // Top buttons
         val nav = LinearLayout(this)
@@ -134,16 +149,18 @@ class MainActivity : Activity() {
         val actions = LinearLayout(this)
         actions.orientation = LinearLayout.HORIZONTAL
         btnEdit = Ui.button(this, "EDIT", false, 48)
+        btnAnim = Ui.button(this, "ANIM", false, 48)
         val btnLayers = Ui.button(this, "LAYERS", false, 48)
         btnFwd = Ui.button(this, "FWD", false, 48)
         btnBack = Ui.button(this, "BACK", false, 48)
         btnDel = Ui.button(this, "DELETE", false, 48)
-        for (b in listOf(btnEdit, btnLayers, btnFwd, btnBack, btnDel)) b.setTextSize(11.5f)
-        actions.addView(btnEdit, Ui.rowParams(0.9f))
-        actions.addView(btnLayers, Ui.rowParams(1.0f))
-        actions.addView(btnFwd, Ui.rowParams(0.8f))
-        actions.addView(btnBack, Ui.rowParams(0.8f))
-        actions.addView(btnDel, Ui.rowParams(1.1f))
+        for (b in listOf(btnEdit, btnAnim, btnLayers, btnFwd, btnBack, btnDel)) b.setTextSize(10.5f)
+        actions.addView(btnEdit, Ui.rowParams(0.85f, 2))
+        actions.addView(btnAnim, Ui.rowParams(0.85f, 2))
+        actions.addView(btnLayers, Ui.rowParams(1.05f, 2))
+        actions.addView(btnFwd, Ui.rowParams(0.75f, 2))
+        actions.addView(btnBack, Ui.rowParams(0.85f, 2))
+        actions.addView(btnDel, Ui.rowParams(1.05f, 2))
         root.addView(actions)
 
         // Add layer buttons
@@ -168,6 +185,10 @@ class MainActivity : Activity() {
         btnEdit.setOnClickListener {
             val id = selectedId ?: return@setOnClickListener
             startActivity(Intent(this, LayerActivity::class.java).putExtra(LayerActivity.EXTRA_ID, id))
+        }
+        btnAnim.setOnClickListener {
+            val id = selectedId ?: return@setOnClickListener
+            startActivity(Intent(this, AnimActivity::class.java).putExtra(AnimActivity.EXTRA_ID, id))
         }
         btnLayers.setOnClickListener { showLayersDialog() }
         btnFwd.setOnClickListener {
@@ -219,11 +240,32 @@ class MainActivity : Activity() {
     private fun refreshSelection() {
         if (Wall.find(design, selectedId) == null) selectedId = null
         val l = Wall.find(design, selectedId)
-        selLabel.text = if (l == null) "No layer selected" else "SELECTED: ${l.title()}"
-        for (b in listOf(btnEdit, btnFwd, btnBack, btnDel)) {
+        if (l == null) {
+            selLabel.text = "No layer selected"
+        } else {
+            val a = l.animation
+            val animText = if (a == null) "no animation" else Anims.describe(a, appLabel(a.trigger.pkg))
+            selLabel.text = "SELECTED: ${l.title()}  ·  $animText"
+        }
+        for (b in listOf(btnEdit, btnAnim, btnFwd, btnBack, btnDel)) {
             b.isEnabled = l != null
             b.alpha = if (l != null) 1f else 0.35f
         }
+    }
+
+    private fun appLabel(pkg: String): String? {
+        if (pkg.isBlank()) return null
+        return try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+        } catch (e: Exception) {
+            pkg
+        }
+    }
+
+    private fun refreshAccessBar() {
+        val on = NotifAccess.isGranted(this)
+        accessBar.text = if (on) "NOTIFICATION ACCESS: ON" else "NOTIFICATION ACCESS: OFF · TAP TO SET UP ANIMATION TRIGGERS"
+        accessBar.setTextColor(if (on) Ui.OK else Ui.AMBER)
     }
 
     private fun refreshWallBadge() {

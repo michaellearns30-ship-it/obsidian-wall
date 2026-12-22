@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No uses-permission entries. The live wallpaper service is bound by the
-         system through BIND_WALLPAPER, which the user grants by picking this
-         wallpaper. Images are picked through the system file picker. -->
+    <!-- No uses-permission entries. No internet, no storage, no location.
+         The live wallpaper service is bound by the system through BIND_WALLPAPER,
+         which the user grants by picking this wallpaper. The notification listener
+         service is bound by the system only after the user turns on notification
+         access in Settings (BIND_NOTIFICATION_LISTENER_SERVICE). Images and preset
+         files go through the system pickers. -->
 
     <uses-feature
         android:name="android.software.live_wallpaper"
@@ -59,6 +62,14 @@
             android:name=".HelpActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".AnimActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AccessActivity"
+            android:exported="false" />
+
         <service
             android:name=".wall.ObsidianWallService"
             android:exported="true"
@@ -70,6 +81,18 @@
             <meta-data
                 android:name="android.service.wallpaper"
                 android:resource="@xml/wallpaper" />
+        </service>
+
+        <!-- User-granted notification listener, used only for the APP OPEN and
+             MUSIC PLAYING animation triggers. Not an Accessibility service. -->
+        <service
+            android:name=".wall.WallNotifyListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
         </service>
     </application>
 </manifest>
