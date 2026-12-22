@@ -9,6 +9,9 @@ import org.json.JSONObject
  * File shape:
  * { "app": "obsidian-wall", "kind": "preset", "version": 1, "name": "Night Clock",
  *   "design": { "name": ..., "ambient": true, "ambientColor": 4280162859, "layers": [ ... ] } }
+ *
+ * v0.2.0 adds an optional "anim" object to a layer. Files without it (all v0.1.0 files)
+ * load the same as before and get no animation.
  */
 object PresetCodec {
     const val APP = "obsidian-wall"
@@ -48,7 +51,50 @@ object PresetCodec {
         a.put("kind", l.action.kind.name)
         a.put("value", l.action.value)
         o.put("action", a)
+        val anim = l.animation
+        if (anim != null) o.put("anim", animToJson(anim))
         return o
+    }
+
+    fun animToJson(a: Anim): JSONObject {
+        val o = JSONObject()
+        o.put("motion", a.motion.name)
+        o.put("side", a.side.name)
+        o.put("duration", a.durationSec.toDouble())
+        o.put("repeat", a.repeat.name)
+        o.put("count", a.count)
+        val t = JSONObject()
+        t.put("kind", a.trigger.kind.name)
+        t.put("pkg", a.trigger.pkg)
+        t.put("percent", a.trigger.percent)
+        t.put("from", a.trigger.startHour)
+        t.put("to", a.trigger.endHour)
+        o.put("trigger", t)
+        return o
+    }
+
+    /** Returns null when there is no usable motion. Missing fields take their default values. */
+    fun animFromJson(o: JSONObject?): Anim? {
+        if (o == null) return null
+        val motion = Motion.parse(o.optString("motion", "")) ?: return null
+        val t = o.optJSONObject("trigger")
+        val trigger = Trigger(
+            kind = TriggerKind.parse(t?.optString("kind", "")),
+            pkg = t?.optString("pkg", "") ?: "",
+            percent = t?.optInt("percent", Anims.DEFAULT_PERCENT) ?: Anims.DEFAULT_PERCENT,
+            startHour = t?.optInt("from", 22) ?: 22,
+            endHour = t?.optInt("to", 6) ?: 6
+        )
+        return Anims.clean(
+            Anim(
+                motion = motion,
+                side = Side.parse(o.optString("side", "")),
+                durationSec = o.optDouble("duration", Anims.DEFAULT_DURATION.toDouble()).toFloat(),
+                repeat = RepeatKind.parse(o.optString("repeat", "")),
+                count = o.optInt("count", Anims.DEFAULT_COUNT),
+                trigger = trigger
+            )
+        )
     }
 
     /** Returns null when the object has no layer list. Bad single layers are skipped. */
@@ -99,7 +145,8 @@ object PresetCodec {
             imageUri = o.optString("imageUri", ""),
             value = o.optString("value", "\$batt\$"),
             trackColor = o.optLong("trackColor", COLOR_TRACK) and 0xFFFFFFFFL,
-            action = action
+            action = action,
+            animation = animFromJson(o.optJSONObject("anim"))
         )
     }
 

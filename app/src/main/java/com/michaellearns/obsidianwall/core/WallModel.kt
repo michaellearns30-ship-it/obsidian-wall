@@ -46,6 +46,7 @@ data class TapAction(val kind: TapKind = TapKind.NONE, val value: String = "") {
  * [x] and [y] are the layer centre as a fraction of the canvas (0..1).
  * [w] and [h] are the box size in dp. [rotation] is in degrees. [opacity] is 0..1.
  * [color] and [trackColor] are ARGB stored as a Long (0xFFRRGGBB).
+ * [animation] is null when the layer has no motion (the v0.1.0 look).
  */
 data class Layer(
     val id: String,
@@ -64,7 +65,8 @@ data class Layer(
     val imageUri: String = "",
     val value: String = "\$batt\$",
     val trackColor: Long = COLOR_TRACK,
-    val action: TapAction = TapAction.NONE
+    val action: TapAction = TapAction.NONE,
+    val animation: Anim? = null
 ) {
     /** Short name for the layer list in the editor. */
     fun title(): String = when (type) {
@@ -136,7 +138,8 @@ object Wall {
         rotation = normDeg(layer.rotation),
         opacity = layer.opacity.coerceIn(0f, 1f),
         fontSize = layer.fontSize.coerceIn(MIN_FONT_SP, MAX_FONT_SP),
-        action = if (layer.action.kind == TapKind.NONE) TapAction.NONE else layer.action
+        action = if (layer.action.kind == TapKind.NONE) TapAction.NONE else layer.action,
+        animation = layer.animation?.let { Anims.clean(it) }
     )
 
     fun cleanDesign(design: Design): Design = design.copy(
