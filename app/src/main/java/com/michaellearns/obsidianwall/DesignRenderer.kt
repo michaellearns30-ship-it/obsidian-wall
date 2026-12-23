@@ -3,6 +3,7 @@ package com.michaellearns.obsidianwall
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
@@ -31,11 +32,17 @@ import kotlin.math.sin
 class DesignRenderer {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val ringRect = RectF()
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bgPaint = Paint().apply { color = COLOR_BG.toInt() }
     private val dst = RectF()
+    private val triPath = Path()
 
     fun draw(
         canvas: Canvas, design: Design, w: Float, h: Float, density: Float,
@@ -121,6 +128,29 @@ class DesignRenderer {
                         canvas.drawRoundRect(l, t, r, b, cr, cr, fill)
                     }
                     ShapeKind.CIRCLE -> canvas.drawOval(l, t, r, b, fill)
+                    ShapeKind.TRIANGLE -> {
+                        triPath.reset()
+                        triPath.moveTo(0f, t)
+                        triPath.lineTo(r, b)
+                        triPath.lineTo(l, b)
+                        triPath.close()
+                        canvas.drawPath(triPath, fill)
+                    }
+                    ShapeKind.LINE -> {
+                        val cr = ph / 2f
+                        canvas.drawRoundRect(l, t, r, b, cr, cr, fill)
+                    }
+                }
+            }
+            LayerType.ICON -> {
+                textPaint.textSize = layer.fontSize * density
+                textPaint.typeface = Typeface.DEFAULT
+                textPaint.textAlign = Paint.Align.CENTER
+                textPaint.color = layer.color.toInt()
+                textPaint.alpha = alpha
+                if (layer.text.isNotEmpty()) {
+                    val fm = textPaint.fontMetrics
+                    canvas.drawText(layer.text, 0f, -(fm.ascent + fm.descent) / 2f, textPaint)
                 }
             }
             LayerType.IMAGE -> {
@@ -162,17 +192,33 @@ class DesignRenderer {
                 }
             }
             LayerType.PROGRESS -> {
-                val radius = ph / 2f
-                fill.color = layer.trackColor.toInt()
-                fill.alpha = alpha
-                canvas.drawRoundRect(-pw / 2f, -ph / 2f, pw / 2f, ph / 2f, radius, radius, fill)
                 val frac = Formula.progress(layer.value, data)
-                if (frac > 0f) {
-                    var fw = pw * frac
-                    if (fw < ph) fw = min(ph, pw)
-                    fill.color = layer.color.toInt()
+                if (layer.shape == ShapeKind.CIRCLE) {
+                    // Ring: a round track with a round-ended arc for the value.
+                    val sw = max(4f * density, min(pw, ph) * 0.12f)
+                    val radius = max(1f, min(pw, ph) / 2f - sw / 2f)
+                    ringPaint.strokeWidth = sw
+                    ringPaint.color = layer.trackColor.toInt()
+                    ringPaint.alpha = alpha
+                    canvas.drawCircle(0f, 0f, radius, ringPaint)
+                    if (frac > 0f) {
+                        ringPaint.color = layer.color.toInt()
+                        ringPaint.alpha = alpha
+                        ringRect.set(-radius, -radius, radius, radius)
+                        canvas.drawArc(ringRect, -90f, 360f * frac.coerceIn(0f, 1f), false, ringPaint)
+                    }
+                } else {
+                    val radius = ph / 2f
+                    fill.color = layer.trackColor.toInt()
                     fill.alpha = alpha
-                    canvas.drawRoundRect(-pw / 2f, -ph / 2f, -pw / 2f + fw, ph / 2f, radius, radius, fill)
+                    canvas.drawRoundRect(-pw / 2f, -ph / 2f, pw / 2f, ph / 2f, radius, radius, fill)
+                    if (frac > 0f) {
+                        var fw = pw * frac
+                        if (fw < ph) fw = min(ph, pw)
+                        fill.color = layer.color.toInt()
+                        fill.alpha = alpha
+                        canvas.drawRoundRect(-pw / 2f, -ph / 2f, -pw / 2f + fw, ph / 2f, radius, radius, fill)
+                    }
                 }
             }
         }
