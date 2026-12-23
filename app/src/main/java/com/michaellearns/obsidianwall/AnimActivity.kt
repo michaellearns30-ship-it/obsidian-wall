@@ -96,6 +96,7 @@ class AnimActivity : Activity() {
         LayerType.SHAPE -> "SHAPE"
         LayerType.IMAGE -> "IMAGE"
         LayerType.PROGRESS -> "BAR"
+        LayerType.ICON -> "ICON"
     }
 
     private fun appLabel(pkg: String): String = try {
