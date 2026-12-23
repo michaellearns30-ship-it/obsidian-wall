@@ -168,14 +168,16 @@ class MainActivity : Activity() {
         adds.orientation = LinearLayout.HORIZONTAL
         adds.setPadding(0, dp(4), 0, 0)
         val btnAddText = Ui.button(this, "ADD TEXT", true, 54)
+        val btnAddIcon = Ui.button(this, "ADD ICON", false, 54)
         val btnAddShape = Ui.button(this, "ADD SHAPE", false, 54)
         val btnAddImage = Ui.button(this, "ADD IMAGE", false, 54)
         val btnAddBar = Ui.button(this, "ADD BAR", false, 54)
-        for (b in listOf(btnAddText, btnAddShape, btnAddImage, btnAddBar)) b.setTextSize(11.5f)
-        adds.addView(btnAddText, Ui.rowParams(1f))
-        adds.addView(btnAddShape, Ui.rowParams(1f))
-        adds.addView(btnAddImage, Ui.rowParams(1f))
-        adds.addView(btnAddBar, Ui.rowParams(1f))
+        for (b in listOf(btnAddText, btnAddIcon, btnAddShape, btnAddImage, btnAddBar)) b.setTextSize(10f)
+        adds.addView(btnAddText, Ui.rowParams(1f, 2))
+        adds.addView(btnAddIcon, Ui.rowParams(1f, 2))
+        adds.addView(btnAddShape, Ui.rowParams(1f, 2))
+        adds.addView(btnAddImage, Ui.rowParams(1f, 2))
+        adds.addView(btnAddBar, Ui.rowParams(1f, 2))
         root.addView(adds)
 
         // Click handlers
@@ -209,6 +211,10 @@ class MainActivity : Activity() {
         btnAddText.setOnClickListener {
             val (x, y) = Wall.nextSpot(design, 0.32f)
             addLayer(Wall.newText(y).copy(x = x))
+        }
+        btnAddIcon.setOnClickListener {
+            val (x, y) = Wall.nextSpot(design, 0.42f)
+            addLayer(Wall.newIcon(x, y))
         }
         btnAddShape.setOnClickListener {
             val (x, y) = Wall.nextSpot(design, 0.5f)
