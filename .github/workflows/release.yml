@@ -94,6 +94,9 @@ jobs:
           cd out
           sha256sum "obsidian-wall-v${VERSION}-debug.apk" > "obsidian-wall-v${VERSION}-debug.apk.sha256"
           cat "obsidian-wall-v${VERSION}-debug.apk.sha256"
+          # Fixed file names so one live link always gives the newest version.
+          cp "obsidian-wall-v${VERSION}-debug.apk" "obsidian-wall-debug.apk"
+          sha256sum "obsidian-wall-debug.apk" > "obsidian-wall-debug.apk.sha256"
           ls -l
           cat permissions.txt >> "$GITHUB_STEP_SUMMARY" || true
 
@@ -120,4 +123,6 @@ jobs:
         run: |
           gh release upload "v${VERSION}" \
             "out/obsidian-wall-v${VERSION}-debug.apk" \
-            "out/obsidian-wall-v${VERSION}-debug.apk.sha256" --clobber
+            "out/obsidian-wall-v${VERSION}-debug.apk.sha256" \
+            "out/obsidian-wall-debug.apk" \
+            "out/obsidian-wall-debug.apk.sha256" --clobber
