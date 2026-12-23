@@ -5,7 +5,7 @@ import kotlin.math.abs
 
 /** What a layer draws. */
 enum class LayerType {
-    TEXT, SHAPE, IMAGE, PROGRESS;
+    TEXT, SHAPE, IMAGE, PROGRESS, ICON;
 
     companion object {
         fun parse(raw: String?): LayerType? =
@@ -14,7 +14,7 @@ enum class LayerType {
 }
 
 enum class ShapeKind {
-    RECT, ROUNDED, CIRCLE;
+    RECT, ROUNDED, CIRCLE, TRIANGLE, LINE;
 
     companion object {
         fun parse(raw: String?): ShapeKind =
@@ -23,7 +23,7 @@ enum class ShapeKind {
 }
 
 enum class TapKind {
-    NONE, APP, URL;
+    NONE, APP, URL, MUSIC;
 
     companion object {
         fun parse(raw: String?): TapKind =
@@ -73,7 +73,8 @@ data class Layer(
         LayerType.TEXT -> "TEXT  " + short(text.ifBlank { "(empty)" })
         LayerType.SHAPE -> "SHAPE  " + shape.name
         LayerType.IMAGE -> "IMAGE"
-        LayerType.PROGRESS -> "BAR  " + short(value.ifBlank { "(empty)" })
+        LayerType.PROGRESS -> (if (shape == ShapeKind.CIRCLE) "RING  " else "BAR  ") + short(value.ifBlank { "(empty)" })
+        LayerType.ICON -> "ICON  " + short(text.ifBlank { "(empty)" })
     }
 
     private fun short(s: String): String =
@@ -118,10 +119,18 @@ val SWATCHES: List<Long> = listOf(
 )
 
 const val MIN_SIZE_DP = 2f
-const val MAX_SIZE_DP = 1200f
+const val MAX_SIZE_DP = 2400f
 const val MIN_FONT_SP = 8f
 const val MAX_FONT_SP = 200f
 const val MAX_LAYERS = 40
+
+/** The built-in symbols an ICON layer can show. Tap one in the layer screen. */
+val ICON_GLYPHS: List<String> = listOf(
+    "\u2605", "\u2606", "\u2665", "\u2661", "\u263E", "\u2600", "\u2601", "\u2602",
+    "\u266A", "\u266B", "\u2669", "\u26A1", "\u2709", "\u260E", "\u2699", "\u2691",
+    "\u25B6", "\u23F8", "\u23ED", "\u23EE", "\u23F9", "\u25B2", "\u25BC", "\u25C0",
+    "\u25CF", "\u25CB", "\u25A0", "\u25A1", "\u2713", "\u2715", "\u2795", "\u23F0"
+)
 
 /** Rules that keep a design in one fixed format. Pure Kotlin. */
 object Wall {
@@ -211,6 +220,11 @@ object Wall {
     fun newBar(y: Float = 0.55f): Layer = Layer(
         id = newId(), type = LayerType.PROGRESS, x = 0.5f, y = y,
         w = 240f, h = 14f, value = "\$batt\$", color = COLOR_CRIMSON, trackColor = COLOR_TRACK
+    )
+
+    fun newIcon(x: Float = 0.5f, y: Float = 0.5f): Layer = Layer(
+        id = newId(), type = LayerType.ICON, x = x, y = y,
+        w = 90f, h = 90f, text = ICON_GLYPHS[0], fontSize = 56f, color = COLOR_CREAM
     )
 
     /** Next free spot for a newly added layer, so new layers do not all land on one point. */
