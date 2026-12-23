@@ -180,6 +180,7 @@ object Ui {
     /** A grid of choose-one buttons, in rows of [columns]. The picked button is crimson. */
     class Choices(
         context: Context, labels: List<String>, initial: Int, columns: Int = 3, heightDp: Int = 48,
+        private val textSizeSp: Float = 11f,
         private val onPick: (Int) -> Unit
     ) : LinearLayout(context) {
         private val buttons = ArrayList<TextView>()
@@ -201,7 +202,7 @@ object Ui {
                         continue
                     }
                     val b = button(context, labels[i], false, heightDp)
-                    b.setTextSize(11f)
+                    b.setTextSize(textSizeSp)
                     b.setOnClickListener {
                         select(i)
                         onPick(i)
