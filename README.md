@@ -5,200 +5,198 @@ Package id: `com.michaellearns.obsidianwall`. Kotlin, plain Android Views, no An
 no ads, no analytics, no paid services, no paid libraries. Free build on GitHub Actions.
 
 This is our own app. It is not KLWP, and it contains no KLWP name, branding, code or assets.
+[PARITY.md](PARITY.md) holds the full KLWP feature checklist and the state of every line.
 
-- Download the latest APK from the Releases page:
-  `https://github.com/michaellearns30-ship-it/obsidian-wall/releases/latest`
-- v0.2.0 APK:
-  `https://github.com/michaellearns30-ship-it/obsidian-wall/releases/download/v0.2.0/obsidian-wall-v0.2.0-debug.apk`
-- v0.2.0 SHA256:
-  `https://github.com/michaellearns30-ship-it/obsidian-wall/releases/download/v0.2.0/obsidian-wall-v0.2.0-debug.apk.sha256`
-- v0.1.0 APK (old): `https://github.com/michaellearns30-ship-it/obsidian-wall/releases/download/v0.1.0/obsidian-wall-v0.1.0-debug.apk`
+- **One fixed download link (always the newest version):**
+  `https://github.com/michaellearns30-ship-it/obsidian-wall/releases/latest/download/obsidian-wall-debug.apk`
+- SHA256 of that file (same fixed link):
+  `https://github.com/michaellearns30-ship-it/obsidian-wall/releases/latest/download/obsidian-wall-debug.apk.sha256`
+- Versioned copy for this build (v0.3.0):
+  `https://github.com/michaellearns30-ship-it/obsidian-wall/releases/download/v0.3.0/obsidian-wall-v0.3.0-debug.apk`
+- Releases page: `https://github.com/michaellearns30-ship-it/obsidian-wall/releases/latest`
 
-v0.2.0 keeps everything v0.1.0 does and adds animations and triggers.
+The CI workflow attaches the same APK under two names: the versioned name (history) and
+`obsidian-wall-debug.apk` (the fixed link above). New versions overwrite the fixed name in
+each new release, so the fixed link never changes.
 
-## Install v0.2.0 over v0.1.0 (phone only)
+v0.3.0 keeps everything v0.1.0 and v0.2.0 do, and starts the KLWP parity work.
+
+## Install v0.3.0 over v0.2.0 (phone only)
 
 1. **Back up presets you made first.** Open **PRESETS** and tap **EXPORT CURRENT** for each
-   preset you want to keep. Your design and saved presets stay when you install over v0.1.0
-   (same signing key), but a backup is safe.
-2. Download the v0.2.0 APK link above on the phone and install it. **Do not uninstall
-   v0.1.0 first**: uninstalling removes your design and presets.
-3. Open **Obsidian Wall**. The home screen keeps showing your design. Select a layer and tap
-   **ANIM** to add motion.
-4. Only for the APP OPEN and MUSIC PLAYING triggers: tap the **NOTIFICATION ACCESS** bar on
-   the main screen, then **OPEN NOTIFICATION ACCESS SETTINGS**, turn on Obsidian Wall, and
-   come back. The bar then says `NOTIFICATION ACCESS: ON`.
+   preset you want to keep. Your design and presets stay when you install over v0.2.0
+   (same signing key), but a backup is safe. **Do not uninstall the old version first.**
+2. Download the fixed link above on the phone and install it.
+3. Open **Obsidian Wall**. Your design and presets are still there. Select a text layer,
+   tap **EDIT**, and try a formula like `$if(batt < 20, LOW, OK)$`.
+4. The notification access bar is still there for APP OPEN, MUSIC PLAYING, the music words
+   and the music tap actions. If it was already ON, it stays ON.
 
-A fresh install (new phone, or after uninstalling) works the same way as v0.1.0: install
-the APK, open the app, tap **SET WALLPAPER**, then confirm on the phone's own screen.
+A fresh install works the same way: install the APK, open the app, tap **SET WALLPAPER**,
+then confirm on the phone's own screen.
 
-## Permissions (v0.2.0)
+## Permissions (v0.3.0)
 
 **The app declares zero Android permissions.** There are no `uses-permission` entries in
 the APK. No internet, no storage, no location, no contacts, no SMS, no wake lock.
 
-What the APK does contain, and what it means:
-
 | Item | Kind | What it does |
 | --- | --- | --- |
-| `ObsidianWallService` | Wallpaper service with `BIND_WALLPAPER` on the service | Only the system can bind it, and only after you pick Obsidian Wall as your live wallpaper. Not a permission you grant at install. |
-| `WallNotifyListener` | Notification listener with `BIND_NOTIFICATION_LISTENER_SERVICE` on the service | Only the system can bind it, and only after **you** turn on notification access for Obsidian Wall in Settings. Off by default. Not a permission you grant at install. |
+| `ObsidianWallService` | Wallpaper service with `BIND_WALLPAPER` on the service | Only the system can bind it, and only after you pick Obsidian Wall as your live wallpaper. |
+| `WallNotifyListener` | Notification listener with `BIND_NOTIFICATION_LISTENER_SERVICE` on the service | Only the system can bind it, and only after **you** turn on notification access for Obsidian Wall in Settings. Off by default. |
 | `<queries>` | App list for the pickers | Lets the app list your apps for "Open app" and open `http`/`https` links. Not a permission. |
 | System pickers | `ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT` | Images and preset files go through the phone's own pickers. No storage permission. |
 
 ### Notification access: what it is for
 
-The **APP OPEN** and **MUSIC PLAYING** animation triggers need a notification listener.
-Android lets you turn it on once on the phone's own settings page. The app has a setup
-screen for it (the notification access bar on the main screen, or inside the animation
-screen): status **ON** or **OFF**, one button **OPEN NOTIFICATION ACCESS SETTINGS**, and
-plain words on what it sees.
+It is one switch you turn on once on the phone's own settings page (the **NOTIFICATION
+ACCESS** bar on the main screen, or inside the animation screen). It now feeds:
 
-- **What it can see:** a notification listener can read the notifications the phone shows:
-  which app posted one, and its title, text and buttons. Obsidian Wall uses only two facts:
-  (1) which app posted the newest notification, and (2) whether a music or media app says
-  it is playing. It does not use the text of notifications and does not store them.
-- **What it cannot do:** it cannot see other apps' screens or your taps. It is **not** an
-  Accessibility service and it does not use Accessibility.
-- **Why it is needed:** without root, this is the only free way Android lets an app know
-  that another app is in use or that music is playing. It needs no payment and no service.
-- **If it is OFF:** the APP OPEN and MUSIC PLAYING triggers do nothing and wait; the
-  animation screen shows the hint "Waiting for notification access". All other triggers
-  work. The app itself asks nothing else.
-- **How to turn it off:** Settings > Notification access, turn Obsidian Wall off. Or remove
-  the app. Nothing is stored and nothing leaves the phone: the app has no internet permission.
+- the **APP OPEN** and **MUSIC PLAYING** animation triggers;
+- the music words (`$title$`, `$mi(title)$` and the rest);
+- the **MUSIC** tap action (play/pause, next, previous, stop).
+
+What it can see: the notifications the phone shows. Obsidian Wall uses only: which app
+posted the newest notification, and what the media player says it is playing (title,
+artist, album, state, position). It does not use the text of messages, does not store
+notifications, and is **not** an Accessibility service. Without root, this is the only
+free way Android lets an app know that music is playing. If access is OFF, those triggers
+and music words wait (music words are empty); everything else works. Turn it off in
+Settings > Notification access at any time.
 
 Designs, presets and exported copies stay on the phone, in the app's private storage.
 
-## What is new in v0.2.0: animation and triggers
+## What is new in v0.3.0
 
-### Animation editor
+### 1. Formulas
 
-Select a layer, tap **ANIM**, pick one motion, its speed, a repeat rule and a trigger. No
-code and no timeline. The live preview at the top plays the motion while you set it.
-Every change saves at once and shows on the home screen.
+Between two dollar signs you can now write math, comparisons, conditions and functions.
+Old words (`$time$`, `$batt$`, ...) work exactly as before. A word or formula with a
+mistake stays as typed, so you can see it on the screen.
+
+| Thing | You can write | Shows |
+| --- | --- | --- |
+| Math | `$batt + 1$`, `$100 - batt$`, `$2 * (3 + 4)$`, `$10 / 4$`, `$7 % 3$`, `$2 ^ 3$` | 83, 18, 14, 2.5, 1, 8 |
+| Compare | `= != < > <= >=` | `true` or `false` |
+| Logic | `&` (AND), `\|` (OR), `!` (NOT), brackets | `true` or `false` |
+| If | `$if(batt < 20, LOW, OK)$` | `LOW` or `OK` |
+| Math functions | `mu(ceil, floor, sqrt, round, min, max, abs, cos, sin, tan, acos, asin, atan, log, ln, pow, rnd, h2d, d2h)` | `$mu(round, 2.6)$` shows 3 |
+| Date format | `df(hh:mm)`, `df(EEE dd MMM)`, `df(hh:mm, 0)` | date and time in your format (yyyy, MM, dd, HH, mm, ss, EEE, MMM, h, a) |
+| Time span | `tf(seconds, mm:ss)` | `$tf(125, mm:ss)$` shows 02:05; also HH, h, m, s |
+| Text | `tc(up, low, cap, len, sub, rep, ell, rev, text...)` | `$tc(up, abc)$` shows ABC; `$tc(sub, 1, 3, hello)$` shows ell |
+| Music | `mi(title, artist, album, state, pos, len, percent, package)` | player info (needs notification access) |
+
+Angles in `mu(cos, sin, tan, acos, asin, atan)` are in degrees. Words inside formulas are
+not case sensitive. Text in quotes can use `"` or `'`. Unquoted `mm:ss` works as a format.
+
+### 2. New words for text and bars
+
+| Word | Shows | Word | Shows |
+| --- | --- | --- | --- |
+| `$time$` | 20:34 | `$hour$` | 20 |
+| `$time12$` | 8:34 PM | `$minute$` | 34 |
+| `$date$` | MON 22 DEC | `$second$` | 5 |
+| `$day$` | Monday | `$title$` | track title |
+| `$batt$` | 82 | `$artist$` | artist |
+| `$charging$` | CHARGING or empty | `$album$` | album |
+| `$wifi$` | ON or OFF | `$state$` | PLAYING, PAUSED, STOPPED or NONE |
+| `$pos$` | track position, seconds | `$len$` | track length, seconds |
+
+Music words need notification access. Without it they are empty.
+
+### 3. Music tap action
+
+In the layer screen, **TAP ACTION > MUSIC** offers **PLAY/PAUSE**, **NEXT**, **PREVIOUS**
+and **STOP**. It controls the player that is playing, or the one that is paused. It needs
+notification access. A layer with a TAP LAYER animation keeps both: the tap sends the
+music command and starts or stops the animation.
+
+### 4. New items and shapes
+
+- **ADD ICON**: an ICON layer with 32 built-in symbols (star, heart, moon, note, play,
+  pause, next, flag, gear and more). Pick the symbol, size and colour. Move and resize it
+  on the screen like any layer. Font icon packs are not in this version.
+- **SHAPE** now has RECT, ROUNDED, CIRCLE, TRIANGLE and LINE.
+- **PROGRESS** now has a STYLE choice: **BAR** or **RING**. A ring fills a circle from the
+  top. Its value can be `$batt$`, `$mi(percent)$` or a formula. Set the same width and
+  height for a full circle.
+
+The add row now reads: ADD TEXT, ADD ICON, ADD SHAPE, ADD IMAGE, ADD BAR.
+
+### 5. Fixed download link
+
+The release now includes `obsidian-wall-debug.apk` next to the versioned file, so the fixed
+link above always downloads the newest build.
+
+## Everything that was already here (still works the same)
+
+### Live wallpaper and editor (v0.1.0)
+
+- Draws the design behind the home screen icons. Live clock, date, battery and Wi-Fi.
+- Slow drifting glow behind the layers (GLOW ON / GLOW OFF in the layer screen).
+- Editor preview with the phone's shape. Touch: tap to select, drag to move, drag the red
+  corner to resize, twist two fingers to rotate. Up to 40 layers.
+- **SET WALLPAPER** opens the system screen. Badge: `LIVE ON HOME SCREEN` or `NOT SET`.
+- Buttons: **EDIT**, **ANIM**, **LAYERS**, **FWD**, **BACK**, **DELETE**.
+- Layer screen: words, font size 10 to 160 sp, NORMAL/BOLD, colours, image picker, bar
+  value and colours, width, height, rotation, opacity, tap action, glow.
+- Presets: **Night Clock** and **Crimson Drift** built in. Save up to 30 of your own
+  (same name replaces), LOAD, DELETE. **EXPORT CURRENT** writes a copy in app storage and
+  opens the phone's save picker. **IMPORT FILE** adds a preset file; a used name gets
+  ` (2)`, ` (3)`. Up to 30 user presets, 40 characters per name.
+
+### Animation editor and triggers (v0.2.0)
+
+Select a layer, tap **ANIM**, pick one motion, speed (seconds, 1 to 20), repeat and trigger.
+Live preview plays it while you set it.
 
 | Motion | What it does |
 | --- | --- |
-| `FADE IN/OUT` | Fades from invisible to full and back. ONCE and COUNT end fully visible. |
-| `SLIDE IN` | Slides in from the side you pick (LEFT, RIGHT, TOP, BOTTOM) to its place. |
-| `PULSE` | Gentle pulse: grows by up to 12% and back. |
+| `FADE IN/OUT` | Fades in and back out. ONCE and COUNT end fully visible. |
+| `SLIDE IN` | Slides in from LEFT, RIGHT, TOP or BOTTOM. |
+| `PULSE` | Grows by up to 12% and back. |
 | `SPIN` | One slow full turn per cycle. |
 | `BOB` | Floats up and down by 12 dp. |
-| `GLOW BREATHE` | The drifting glow behind the layers gets brighter and dimmer. Needs **GLOW ON** in the layer screen (EDIT > GLOW). |
-
-- **OFF** removes the animation. With no motion a layer looks the same as in v0.1.0.
-- **Speed:** seconds for one cycle, 1 to 20.
-- **REPEAT:** `ONCE` (plays once when the trigger starts, then the layer rests), `LOOP`
-  (plays again and again while the trigger is on), `COUNT` (plays 1 to 20 times each time
-  the trigger starts).
-- One animation per layer. A layer can keep its open app or open URL tap action and also
-  have an animation.
-
-### Triggers
+| `GLOW BREATHE` | The glow gets brighter and dimmer. Needs GLOW ON. |
 
 | Trigger | The motion runs when |
 | --- | --- |
-| `ALWAYS ON` | The whole time while the home screen is visible (the normal look, now moving). |
-| `APP OPEN` | A chosen app has the newest notification. Pick the app from the phone's app list. A music app posts its player notification when it plays, so a music note or wave moves while Spotify plays. |
-| `MUSIC PLAYING` | Any app on the phone is playing music or other sound. Works with Spotify and other players (any app with a media session). |
-| `BATTERY BELOW` | The battery is lower than the percent you pick (5 to 95). |
+| `ALWAYS ON` | The whole time the home screen is visible. |
+| `APP OPEN` | A chosen app has the newest notification. Needs notification access. |
+| `MUSIC PLAYING` | Any app is playing music or sound. Works with Spotify and others. Needs access. |
+| `BATTERY BELOW` | Battery is lower than the picked percent (5 to 95). |
 | `CHARGING` | The phone is on charge. |
-| `TIME OF DAY` | The hour is between the two hours you pick. If the second hour is before the first, it runs past midnight (for example 22:00 to 06:00). |
-| `TAP LAYER` | You tap the layer on the home screen to start it; tap again to stop it. A layer with a TAP animation keeps its tap action (open app or open URL) and does both. The editor preview always plays a TAP animation. |
+| `TIME OF DAY` | Between two picked hours; wraps past midnight. |
+| `TAP LAYER` | Tap the layer on the home screen to start it, tap again to stop. The layer keeps its tap action and does both. |
 
-`APP OPEN` and `MUSIC PLAYING` need notification access (see above). Note on APP OPEN:
-the listener sees apps that post notifications. An app that posts no notification cannot be
-seen. For music apps this matches when they play, because they post their player notification.
+REPEAT: `ONCE`, `LOOP`, `COUNT` (1 to 20 times). Battery rule: all motion stops when the
+home screen is hidden or the screen is off, and starts from the beginning when you come
+back. The wallpaper draws about 15 frames a second. No wake lock. Battery and Wi-Fi are
+read at most every 1.5 seconds; the listener checks media every 2 seconds while connected.
+One animation per layer.
 
-### Battery safety
+## Preset file shape
 
-- Motions run only while the home screen is visible.
-- All motion stops when the home screen is hidden or the screen is off. When you come back,
-  the motions start again from the beginning.
-- The wallpaper draws about **15 frames a second** (`FRAME_MS = 66`), the same as the glow
-  in v0.1.0. The preview in the app also draws at about 15 frames a second, and only while
-  it is on screen.
-- No wake lock, no busy loop. Battery and Wi-Fi are read at most every 1.5 seconds. The
-  notification listener checks the media state every 2 seconds and only while it is connected.
-- Layers with no animation keep the v0.1.0 look; the cost does not change with the number
-  of animations.
-
-## What was already in v0.1.0 (still here)
-
-### Live wallpaper
-
-- Draws the current design behind the home screen icons; app icons stay on top.
-- Live values: clock, date, battery percent, charging state and Wi-Fi on/off.
-- Slow drifting glow (three soft blobs) behind the layers. **GLOW ON / GLOW OFF** in the
-  layer screen.
-- When you change the design in the editor, the wallpaper reloads it at once.
-- Touch on the home screen runs the tap action of the layer under your finger.
-
-### Editor (main screen)
-
-- Preview with the same shape as the phone screen, with the real time, date and battery.
-- **SET WALLPAPER** opens the system screen to set Obsidian Wall. The badge at the top says
-  `LIVE ON HOME SCREEN` or `NOT SET`.
-- **NOTIFICATION ACCESS** bar under the title: status ON or OFF; tap it to open the setup
-  screen.
-- **PRESETS** opens presets. **HELP** opens the word list, how-to and the trigger list.
-- Touch on the preview: tap to select, drag to move, drag the red corner square to resize,
-  twist two fingers to rotate.
-- Buttons under the preview: **EDIT**, **ANIM**, **LAYERS**, **FWD**, **BACK**, **DELETE**.
-- Add buttons: **ADD TEXT**, **ADD SHAPE**, **ADD IMAGE**, **ADD BAR**. Up to 40 layers.
-
-### Layer screen (EDIT)
-
-- **TEXT**: the words (for example `$time$` or `BAT $batt$`), font size 10 to 160 sp,
-  NORMAL / BOLD, color row.
-- **SHAPE**: RECT / ROUNDED / CIRCLE and a color row.
-- **IMAGE**: **PICK IMAGE FROM GALLERY** opens the system picker; centre-cropped.
-- **BAR** (progress bar): value (`$batt$`, or a number like 50), fill color, track color.
-- All types: width, height, rotation (-180 to 180 degrees), opacity (10 to 100%).
-- **TAP ACTION**: NONE / OPEN APP / OPEN URL.
-- **GLOW**: GLOW ON / GLOW OFF for the drifting glow behind the layers.
-
-### Presets
-
-- Two built-in presets: **Night Clock** (big clock, date, battery word, battery bar) and
-  **Crimson Drift** (soft circles, slate card, clock, day, Wi-Fi word, battery bar).
-- **SAVE THE CURRENT DESIGN**: type a name and tap **SAVE AS PRESET**. The same name
-  (ignoring case) replaces the old preset. Up to 30 of your own, 40 letters per name.
-- Each preset row has **LOAD**; your own presets also have **DELETE**. Built-ins cannot be
-  deleted.
-- **EXPORT CURRENT**: writes a copy in app storage at `filesDir/presets/<name>.obsidianwall.json`,
-  then opens the phone's save picker. **IMPORT FILE**: reads a preset file; a name already in
-  use gets ` (2)`, ` (3)` and so on. A foreign file is refused with a plain message.
-- Animations are saved in the current design, in presets, and in exported preset files.
-  **Old v0.1.0 preset files load unchanged** (they simply have no animations).
-
-Preset file shape (still version 1; the `anim` key appears only on layers that have an
-animation, so v0.1.0 files do not have it):
+Still version 1. The `anim` key appears only on animated layers, so v0.1.0 and v0.2.0
+files load unchanged. New in v0.3.0: layer type `ICON`, shapes `TRIANGLE` and `LINE`,
+tap action kind `MUSIC` with value `TOGGLE`, `NEXT`, `PREVIOUS` or `STOP`. A PROGRESS
+layer with `"shape": "CIRCLE"` is a ring.
 
 ```json
 {
-  "app": "obsidian-wall",
-  "kind": "preset",
-  "version": 1,
-  "name": "Music Night",
+  "app": "obsidian-wall", "kind": "preset", "version": 1, "name": "Music Night",
   "design": {
-    "name": "Music Night",
-    "ambient": true,
-    "ambientColor": 4280162859,
+    "name": "Music Night", "ambient": true, "ambientColor": 4280162859,
     "layers": [
       {
-        "id": "nc-clock", "type": "TEXT",
-        "x": 0.5, "y": 0.3, "w": 320.0, "h": 100.0,
+        "id": "m1", "type": "TEXT", "x": 0.5, "y": 0.3, "w": 320.0, "h": 100.0,
         "rotation": 0.0, "opacity": 1.0, "color": 4294962406,
-        "text": "$time$", "fontSize": 96.0, "bold": true,
-        "shape": "RECT", "imageUri": "", "value": "$batt$",
-        "trackColor": 4280953394,
-        "action": { "kind": "NONE", "value": "" },
+        "text": "$if(mi(state) = PLAYING, title, time)$", "fontSize": 40.0, "bold": true,
+        "shape": "RECT", "imageUri": "", "value": "$batt$", "trackColor": 4280953394,
+        "action": { "kind": "MUSIC", "value": "TOGGLE" },
         "anim": {
-          "motion": "PULSE", "side": "LEFT", "duration": 4.0,
-          "repeat": "LOOP", "count": 3,
-          "trigger": { "kind": "APP_OPEN", "pkg": "com.spotify.music", "percent": 20, "from": 22, "to": 6 }
+          "motion": "PULSE", "side": "LEFT", "duration": 4.0, "repeat": "LOOP", "count": 3,
+          "trigger": { "kind": "MUSIC", "pkg": "", "percent": 20, "from": 22, "to": 6 }
         }
       }
     ]
@@ -206,113 +204,62 @@ animation, so v0.1.0 files do not have it):
 }
 ```
 
-Layer types: `TEXT`, `SHAPE`, `IMAGE`, `PROGRESS`. Shapes: `RECT`, `ROUNDED`, `CIRCLE`.
-Tap action kinds: `NONE`, `APP` (package name), `URL` (http or https link).
-Motions: `FADE`, `SLIDE`, `PULSE`, `SPIN`, `BOB`, `GLOW`. Sides: `LEFT`, `RIGHT`, `TOP`,
-`BOTTOM`. Repeats: `ONCE`, `LOOP`, `COUNT`. Trigger kinds: `ALWAYS`, `APP_OPEN`, `MUSIC`,
-`BATT_BELOW`, `CHARGING`, `TIME_RANGE`, `TAP`. `duration` is seconds (1 to 20), `count` is
-1 to 20, `percent` is 5 to 95, `from` and `to` are hours 0 to 23. Bad values are pulled into
-range; a layer with a bad motion stays and simply has no animation; a layer with a bad type
-is skipped; the rest of the preset still loads.
+Layer types: `TEXT`, `SHAPE`, `IMAGE`, `PROGRESS`, `ICON`. Shapes: `RECT`, `ROUNDED`,
+`CIRCLE`, `TRIANGLE`, `LINE`. Tap kinds: `NONE`, `APP`, `URL`, `MUSIC`. Motions: `FADE`,
+`SLIDE`, `PULSE`, `SPIN`, `BOB`, `GLOW`. Triggers: `ALWAYS`, `APP_OPEN`, `MUSIC`,
+`BATT_BELOW`, `CHARGING`, `TIME_RANGE`, `TAP`. Bad values are pulled into range; a bad
+layer type is skipped; a bad animation is ignored; the rest still loads.
 
-### Words you can type in text (and in a bar value)
+## Build and release
 
-Put a word between two dollar signs. Caps do not matter inside the word.
-
-| Word | Shows | Example |
-| --- | --- | --- |
-| `$time$` | Time in 24 hours | `20:34` |
-| `$time12$` | Time with AM or PM | `8:34 PM` |
-| `$date$` | Day, date and month | `MON 22 DEC` |
-| `$day$` | Day name | `Monday` |
-| `$batt$` | Battery percent | `82` |
-| `$charging$` | `CHARGING` when on charge, empty when not | `CHARGING` |
-| `$wifi$` | `ON` or `OFF` | `ON` |
-
-A word that is not in the list stays as you typed it (for example `$foo$`). The **HELP**
-screen in the app lists the same table.
-
-## Left out for later
-
-- Math inside formulas (for example `$batt$ * 2` or `100 - $batt$`).
-- Globals, Kode-style scripting, conditions, lists and data sources other than the words
-  above.
-- Timelines with several motions in a row, more than one animation per layer, motion on
-  screen tilt, and animations for the whole design other than GLOW BREATHE.
-- An animation for the layer position itself beyond the six motions listed (no custom paths).
-- "Open app" as a true foreground check: the listener sees notifications, not the app window.
-- Swipe parallax and extra wallpaper pages.
-- Importing presets from other wallpaper apps.
-- Landscape layouts, tablets, foldables, Play Store upload.
-- Tap actions other than "open app", "open URL" and the TAP LAYER animation toggle.
-
-## Build
-
-Needs JDK 17 and Android SDK platform 35, build-tools 35.0.0. Gradle 8.7 (installed by
-`gradle/actions/setup-gradle` in CI), AGP 8.6.1, Kotlin 2.0.21, minSdk 26, targetSdk 35.
-Only test dependencies are JUnit 4 and org.json (JVM test only).
+Needs JDK 17, Android SDK platform 35, build-tools 35.0.0, Gradle 8.7, AGP 8.6.1,
+Kotlin 2.0.21, minSdk 26, targetSdk 35. Test dependencies: JUnit 4 and org.json only.
 
 ```sh
 gradle testDebugUnitTest
 gradle assembleDebug
 ```
 
-GitHub Actions (`.github/workflows/release.yml`) runs on push to `main`: it runs the unit
-tests, builds the debug APK, checks the APK (right package, zero `uses-permission` entries,
-wallpaper service with `BIND_WALLPAPER` and the `WallpaperService` action, notification
-listener service with `BIND_NOTIFICATION_LISTENER_SERVICE` and the
-`NotificationListenerService` action, and the new screens), uploads
-`obsidian-wall-v<version>-debug.apk` and its `.sha256` as an artifact, and attaches both
-to the GitHub Release for that version. The APK is debug-signed. Free tier only.
+GitHub Actions (`.github/workflows/release.yml`) runs on push to `main`: unit tests, debug
+APK build, APK checks (right package, zero `uses-permission` entries, wallpaper service
+with `BIND_WALLPAPER`, notification listener with `BIND_NOTIFICATION_LISTENER_SERVICE`,
+all screens), uploads artifact `obsidian-wall-v<version>-debug`, creates or updates the
+release `v<version>` with `.github/release-notes.md`, and attaches the versioned APK,
+`obsidian-wall-debug.apk` and both `.sha256` files. Debug-signed. Free tier only.
 
-## Tested and not tested (v0.2.0)
+## Tested and not tested (v0.3.0)
 
-Tested on JVM unit tests (98 tests, no phone), all passing. New in v0.2.0 (40 tests in
-`AnimationTest`):
-- Trigger rules: ALWAYS; APP OPEN needs access, the right package and a non-blank package;
-  MUSIC needs access and playing state; BATTERY BELOW is strict and clamps; CHARGING;
-  TIME OF DAY includes the start hour, excludes the end hour, wraps past midnight and
-  handles equal hours and out-of-range hours; TAP is never a state; which triggers need access.
-- Motion curves: ease; fade in and out for LOOP; fade for a finite count stays visible at the
-  end; slide remaining distance; pulse; spin; bob up first; glow breathe stays 0.55 to 1.0;
-  slide-off distance for each side.
-- Runtime: a design with no animations is an empty frame; ALWAYS loop; ONCE runs once then
-  rests; COUNT runs exactly that many cycles; a one-time fade ends fully visible; loop fade
-  goes in and out; APP OPEN starts when the app appears, resets when it goes, and starts
-  from zero when it comes back; MUSIC runs while playing; both do nothing without access;
-  battery, charging and time triggers; slide starts fully off screen on each side and ends
-  in place; TAP starts and stops, ONCE on tap stops itself; preview plays TAP animations;
-  GLOW BREATHE moves the glow only when glow is on; layers without an animation keep their
-  normal look.
-- Cleaning and words: all values clamped in range; layers get their animation cleaned too;
-  hints for no app chosen, waiting for access and glow off; the description line; every
-  motion and trigger, repeat and side survives the preset codec; a literal v0.1.0 preset
-  file loads unchanged with no animation; a bad animation is ignored and the layer still
-  loads; defaults and clamping on load.
+Tested on JVM unit tests (117 tests, 0 failed) and one local build:
 
-From v0.1.0 (58 tests, all still passing): formula words, tap rules, geometry, preset file
-codec, presets and layer list edits.
+- `FormulaEngineTest` (12 tests, new): arithmetic precedence, live words inside math,
+  comparisons, logic, `if` including the unused branch (no zero-divide error), every `mu`
+  function, `df` with and without seconds, `tf` formats, all `tc` commands, every `mi`
+  value and music words, hour/minute/second, bad formulas staying as typed, progress and
+  number with formulas.
+- `ItemParityTest` (7 tests, new): ICON layer build and clean, 32 distinct glyphs,
+  TRIANGLE/LINE parse and round trip, RING progress round trip, whole design with new
+  items through the preset file, music tap rules, an old preset without new fields.
+- Still passing: `FormulaTest` 13, `AnimationTest` 40, `GeometryTest` 15,
+  `PresetCodecTest` 11, `PresetsTest` 19. The help token test now expects the 16 words.
+- Built debug APK locally: package `com.michaellearns.obsidianwall`, versionCode 3,
+  versionName 0.3.0, zero `uses-permission` entries (checked with `aapt2 dump permissions`
+  and `dump badging`).
 
-Checked on the built debug APK locally: package `com.michaellearns.obsidianwall`, version
-0.2.0, wallpaper service with `BIND_WALLPAPER`, notification listener service with
-`BIND_NOTIFICATION_LISTENER_SERVICE`, and zero `uses-permission` entries.
+**Not tested on a phone yet** (Mike checks on the OnePlus 12):
 
-Not tested on a phone yet (Mike should check these on the OnePlus 12):
-- Installing v0.2.0 over v0.1.0: that the design and presets are still there, and that the
-  home screen keeps working.
-- The animation editor: the ANIM button, motion buttons, speed, repeat, COUNT, slide side,
-  trigger buttons, each trigger's options, the app picker for APP OPEN, and the live preview.
-- Each motion on the real home screen: FADE, SLIDE from each side, PULSE, SPIN, BOB and
-  GLOW BREATHE (with GLOW ON). That they look smooth at about 15 frames a second.
-- Triggers on the phone: ALWAYS ON; APP OPEN with Spotify (playing and paused, app closed);
-  MUSIC PLAYING with Spotify and another player; BATTERY BELOW; CHARGING; TIME OF DAY
-  (including past midnight); TAP LAYER to start and stop, with and without a tap action.
-- Notification access: the setup screen, the ON/OFF status, the phone's settings page, the
-  "waiting for notification access" hint when off, and that triggers work after it is on.
-- That motions stop when the home screen is hidden or the screen is off, and start again
-  when you come back.
-- Battery use over a day with animations on.
-- Everything in the v0.1.0 list (wallpaper, editor touch, layer screen, image picker,
-  presets export/import), which Mike already tested as working on 2026-12-22.
+- Installing v0.3.0 over v0.2.0: design and presets still there, wallpaper still live.
+- Formulas on the real wallpaper and preview: math, `if`, `mu`, `df`, `tf`, `tc`; a bad
+  formula showing as typed; bar and ring values from formulas.
+- Music words with Spotify: title, artist, album, state, pos, len while playing, paused
+  and closed; empty when access is OFF or nothing is playing; whether the 2-second poll
+  is fast enough for the position.
+- Music tap action: PLAY/PAUSE, NEXT, PREVIOUS, STOP on Spotify and another player; with
+  access OFF nothing happens; the layer's TAP animation still toggles.
+- ICON layer: ADD ICON, the symbol grid, size, colour, drag and resize; that all 32
+  symbols draw on this phone.
+- TRIANGLE and LINE shapes; RING progress (with equal width and height).
+- The Help screen text and the new formula section.
+- All v0.2.0 items not yet tested by Mike (animation editor, each motion and trigger,
+  notification access screen, battery use with motion on).
 
 Report anything that fails, and it gets fixed in the next pass.
