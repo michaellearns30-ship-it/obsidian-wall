@@ -3,123 +3,131 @@ package com.michaellearns.obsidianwall
 import android.app.Activity
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextView
 
-/** A short help page: the words you can type, the animations, the triggers, the access and how the editor works. */
+/** Plain help for the editor. No links, no internet: the app has no internet permission. */
 class HelpActivity : Activity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(buildUi())
-    }
 
-    private fun dp(v: Int): Int = Ui.dp(this, v)
-
-    private fun para(parent: LinearLayout, value: String, color: Int = Ui.TEXT, size: Float = 14f) {
-        val t = Ui.text(this, value, size, color)
-        t.setLineSpacing(dp(3).toFloat(), 1f)
-        t.setPadding(0, dp(2), 0, dp(6))
-        parent.addView(t)
-    }
-
-    private fun buildUi(): View {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.setBackgroundColor(Ui.BG)
-        root.setPadding(dp(14), dp(8), dp(14), dp(8))
-        root.setOnApplyWindowInsetsListener { v, insets ->
-            @Suppress("DEPRECATION")
-            v.setPadding(dp(14), dp(8) + insets.systemWindowInsetTop, dp(14), dp(8) + insets.systemWindowInsetBottom)
-            insets
-        }
+        root.setPadding(dp(16), dp(8), dp(16), dp(8))
 
         val top = LinearLayout(this)
         top.orientation = LinearLayout.HORIZONTAL
         top.gravity = Gravity.CENTER_VERTICAL
-        top.addView(Ui.text(this, "HELP", 19f, Ui.CREAM, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val done = Ui.button(this, "DONE", true, 50)
-        done.setOnClickListener { finish() }
-        top.addView(done, LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT))
+        top.addView(Ui.text(this, "HELP", 22f, Ui.CREAM, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val close = Ui.button(this, "CLOSE", true, 46)
+        close.setOnClickListener { finish() }
+        top.addView(close, LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(top)
 
         val scroll = ScrollView(this)
-        val content = LinearLayout(this)
-        content.orientation = LinearLayout.VERTICAL
-        content.setPadding(0, dp(8), 0, dp(36))
-        scroll.addView(content)
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(0, dp(10), 0, dp(36))
+        scroll.addView(box)
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(root)
 
-        content.addView(Ui.section(this, "WORDS YOU CAN TYPE IN TEXT"))
-        para(content, "Put a word between two dollar signs. The wallpaper replaces it with the live value.", Ui.MUTED, 13f)
-        for (t in com.michaellearns.obsidianwall.core.Formula.TOKENS) {
-            val row = LinearLayout(this)
-            row.orientation = LinearLayout.HORIZONTAL
-            val word = Ui.text(this, "\$${t.name}\$", 14f, Ui.CREAM, true)
-            row.addView(word, LinearLayout.LayoutParams(dp(112), ViewGroup.LayoutParams.WRAP_CONTENT))
-            val what = Ui.text(this, "${t.what}. Example: ${t.example}", 13f, Ui.TEXT)
-            row.addView(what, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.setPadding(0, dp(5), 0, dp(5))
-            content.addView(row)
-        }
+        section(box, "FIRST STEPS")
+        body(box, "1. ADD TEXT, ADD ICON, ADD SHAPE, ADD IMAGE or ADD BAR at the bottom of the editor.")
+        body(box, "2. Tap a layer to select it. Drag it to move it.")
+        body(box, "3. Drag the red corner handle to resize. Twist two fingers to rotate.")
+        body(box, "4. Tap EDIT to change words, colors, size and tap action.")
+        body(box, "5. Tap SET WALLPAPER and pick Obsidian Wall. Then go home.")
+        body(box, "The preview uses the same drawing code as the live wallpaper, so what you see is what you get.")
 
-        content.addView(Ui.section(this, "EXAMPLES"))
-        para(content, "\$time\$  shows 20:34")
-        para(content, "BAT \$batt\$  shows BAT 82")
-        para(content, "WIFI \$wifi\$  shows WIFI ON or WIFI OFF")
-        para(content, "\$day\$ \$date\$  shows Monday MON 22 DEC")
-        para(content, "You can mix words and tokens in any order. Caps do not matter inside the token: \$BATT\$ works too.")
+        section(box, "LAYERS")
+        body(box, "Layers are drawn in order. The top of the LAYERS list is in front.")
+        body(box, "FWD moves the selected layer one step in front. BACK moves it one step behind.")
+        body(box, "The layer list stops at $40 layers.")
 
-        content.addView(Ui.section(this, "IF A WORD IS WRONG"))
-        para(content, "A word that is not in the list stays as you typed it. If you see \$foo\$ on the screen, check the spelling.")
+        section(box, "TEXT IS A FORMULA")
+        body(box, "Type words and $batt$ inside the text. The wallpaper fills in the value.")
+        body(box, "time, time12  -  clock. Example: $time$")
+        body(box, "date, day  -  date and weekday. Example: $date$")
+        body(box, "batt  -  battery percent, 0 to 100. Example: $batt$")
+        body(box, "charging  -  true or false. Example: if(charging, CHARGING, ON BATTERY)")
+        body(box, "wifi  -  true or false.")
 
-        content.addView(Ui.section(this, "HOW TO EDIT"))
-        para(content, "1. Tap a layer in the preview to select it.")
-        para(content, "2. Drag it to move it.")
-        para(content, "3. Drag the red corner square to resize it.")
-        para(content, "4. Twist two fingers on the preview to rotate it.")
-        para(content, "5. Use EDIT for words, color, size, rotation, opacity and tap action.")
-        para(content, "6. Use LAYERS to pick a layer from a list. FWD moves it one step to the front. BACK moves it one step behind. DELETE removes it.")
-        para(content, "7. Tap SET WALLPAPER, then confirm on the phone's own screen. The home screen then shows the design. Changes you make later show up on the home screen by themselves.")
+        section(box, "FORMULAS")
+        body(box, "Formula words are the same as KLWP: df, tf, mu, tc, mi and if. They sit inside $ marks.")
+        body(box, "math: + - * / % ^ and brackets. Example: 2+3*4 = 14")
+        body(box, "compare: = != < > <= >=. Logic: & (and), | (or), ! (not).")
+        body(box, "if(cond, a, b): picks a when cond is true, else b.")
+        body(box, "mu(ceil, floor, sqrt, round, min, max, abs, cos, sin, tan, acos, asin, atan, log, ln, pow, rnd, h2d, d2h, value)")
+        body(box, "df(format, seconds): date. Example: df(hh:mm, 0) or df(EEE dd MMM). df() = now.")
+        body(box, "tf(seconds, format): time part. h, m, s, HH, mm, ss. Example: tf(90, mm:ss) = 01:30")
+        body(box, "tc(up, text), tc(low, text), tc(cap, text), tc(len, text), tc(sub, start, n, text), tc(rep, n, text), tc(ell, n, text), tc(rev, text)")
+        body(box, "mi(title), mi(artist), mi(album), mi(state), mi(pos), mi(len), mi(percent), mi(package)")
+        body(box, "music words: title, artist, album, state, pos, len. Example: $title$.")
+        body(box, "A formula that cannot be read stays as you typed it. It never stops the wallpaper.")
+        body(box, "Example: BAT $batt$% - if(batt < 20, LOW, OK)")
 
-        content.addView(Ui.section(this, "TAP ACTIONS"))
-        para(content, "A layer can open an app or a web link when you tap it on the home screen. Links must start with http:// or https://. A layer with a TAP LAYER animation can do both: it runs the tap action and starts or stops the animation. The editor preview ignores open actions.")
+        section(box, "SHAPES, ICONS AND RINGS")
+        body(box, "SHAPE: RECT, ROUNDED, CIRCLE, TRIANGLE and LINE. LINE is a short thick line with round ends; make it wide for a long line.")
+        body(box, "ICON: pick one of 32 built-in symbols. Change its size and color. Font icon packs are not in this version.")
+        body(box, "PROGRESS BAR AND RING: BAR fills from the left. RING fills a circle from the top. Set STYLE in the bar screen. Make width and height the same for a full circle.")
+        body(box, "The value is a number 0 to 100, a word like $batt$, or a formula.")
 
-        content.addView(Ui.section(this, "ANIMATION"))
-        para(content, "Select a layer, tap ANIM, and pick one motion. No code and no timeline.", Ui.MUTED, 13f)
-        para(content, "Motions: FADE IN/OUT (fade in and back out), SLIDE IN (from a side you pick), PULSE (grows a little and back), SPIN (one slow turn), BOB (floats up and down) and GLOW BREATHE (the drifting glow gets brighter and dimmer; needs GLOW ON in the layer screen). OFF removes the animation.")
-        para(content, "Speed: seconds for one cycle, 1 to 20. REPEAT: ONCE (plays once when the trigger starts), LOOP (plays again and again while the trigger is on) or COUNT (plays a set number of times, 1 to 20).")
-        para(content, "The preview plays the animation while you set it. TAP LAYER animations always play in the preview, because the preview has no home screen tap.")
+        section(box, "ANIMATIONS")
+        body(box, "Tap ANIM to give a layer a motion. Choose the motion, the speed, the repeat rule and the trigger.")
+        body(box, "Motions: FADE, SLIDE, PULSE, ROTATE, NOD, SHAKE, DRIFT, BLINK, GLOW BREATHE.")
+        body(box, "Repeat: ONCE, LOOP, or COUNT (1 to 20 times per trigger).")
+        body(box, "A layer with no animation looks the same as in v0.1.0.")
 
-        content.addView(Ui.section(this, "TRIGGERS"))
-        para(content, "ALWAYS ON: the motion plays the whole time while the home screen is visible.")
-        para(content, "APP OPEN: pick an app. The motion runs while that app has the newest notification. A music app posts its player notification when it plays, so this is how a music note moves while Spotify plays.")
-        para(content, "MUSIC PLAYING: the motion runs while any app on the phone is playing music or other sound. Works with Spotify and other players.")
-        para(content, "BATTERY BELOW: pick a percent. The motion runs while the battery is lower than that.")
-        para(content, "CHARGING: the motion runs while the phone is on charge.")
-        para(content, "TIME OF DAY: pick two hours. The motion runs between them. If the second hour is before the first, it runs past midnight.")
-        para(content, "TAP LAYER: tap the layer on the home screen to start the motion, and tap again to stop it.")
+        section(box, "TRIGGERS")
+        body(box, "ALWAYS  -  plays while the home screen is visible.")
+        body(box, "APP OPEN  -  plays while the chosen app has the newest notification. Choose the app in the animation screen.")
+        body(box, "MUSIC  -  plays while any app on the phone is playing music. Works with Spotify and other players.")
+        body(box, "BATTERY BELOW  -  plays while the battery is lower than the set percent.")
+        body(box, "CHARGING  -  plays while the phone is on charge.")
+        body(box, "TIME RANGE  -  plays between two whole hours. It can cross midnight.")
+        body(box, "TAP  -  tap the layer on the home screen to start it, tap again to stop it.")
+        body(box, "Motions play only while the home screen is visible. They stop when the screen is off.")
 
-        content.addView(Ui.section(this, "NOTIFICATION ACCESS (FOR APP OPEN AND MUSIC PLAYING)"))
-        para(content, "Two triggers need a notification listener: APP OPEN and MUSIC PLAYING. Android lets you turn it on once on the phone's own settings page. Tap the notification access bar on the main screen, then OPEN NOTIFICATION ACCESS SETTINGS, find Obsidian Wall in the list and turn it on. Come back to the app; the bar then says NOTIFICATION ACCESS: ON.")
-        para(content, "What it can see: a notification listener can read the notifications your phone shows: which app posted one, and its title, text and buttons. Obsidian Wall uses only two facts: which app posted the newest notification, and whether a music or media app is playing. It does not read the text of your messages, does not store notifications, and cannot see other apps' screens or your taps.")
-        para(content, "Why it is needed: without root, this is the only free way Android lets an app know that another app is in use or that music is playing. It is not an Accessibility service and it uses no Accessibility. It costs nothing and needs no internet.")
-        para(content, "If access is OFF, APP OPEN and MUSIC PLAYING animations do nothing and the animation screen shows a hint that the trigger is waiting for access. All other triggers still work.")
-        para(content, "How to turn it off: open Settings > Notification access again and turn Obsidian Wall off. You can also remove the app. The app has no internet permission, so nothing can leave the phone.")
+        section(box, "TAP ACTIONS")
+        body(box, "Tap a layer on the home screen to open an app, open a link, or control music.")
+        body(box, "OPEN APP  -  choose any app on the phone. It opens when the layer is tapped.")
+        body(box, "OPEN URL  -  type a link that starts with http:// or https://.")
+        body(box, "MUSIC  -  play/pause, next, previous or stop the music player. Needs notification access.")
+        body(box, "The preview ignores taps. Tap the real home screen to try the action.")
 
-        content.addView(Ui.section(this, "BATTERY"))
-        para(content, "Motions run only while the home screen is visible. All motion stops when the home screen is hidden or the screen is off, and starts again from the beginning when you come back. The wallpaper draws about 15 frames a second, uses no wake lock, and needs no busy loop.")
+        section(box, "NOTIFICATION ACCESS")
+        body(box, "APP OPEN and MUSIC PLAYING need a notification listener. Android asks you to turn it on once on the phone's own settings page.")
+        body(box, "Turn on Obsidian Wall in Settings > Notification access. The editor shows the status line and a button for this page.")
+        body(box, "No Accessibility service is used.")
 
-        content.addView(Ui.section(this, "PROGRESS BAR"))
-        para(content, "The bar fills from 0 to 100. Set its value to \$batt\$ to show the battery, or to a number like 50.")
+        section(box, "PRESETS")
+        body(box, "PRESETS lists your designs and two built-in ones (Dark Default and Minimal Clock). Tap a name to open it. Use SAVE NEW to keep the current design under a new name. Built-in presets cannot be deleted.")
 
-        content.addView(Ui.section(this, "PRESETS AND FILES"))
-        para(content, "PRESETS can load a built-in design, save the current design under a name, and delete your saved presets. EXPORT CURRENT saves a preset file. IMPORT FILE adds a preset file as a new preset. Built-in presets cannot be deleted. Animations are saved in presets and in preset files, and old preset files load unchanged.")
+        section(box, "NOT IN THIS VERSION")
+        body(box, "No internet features: weather and air quality, web requests, remote flows, or downloads. The app has no internet permission.")
+        body(box, "No notification text or message reading.")
+        body(box, "No root, shell commands, file system access, location, fitness data, or watch data.")
+        body(box, "No globals, groups, masks, shaders, SVG paths, scroll or gyro animation, or preset import from storage.")
+        body(box, "No read of notification text. No Accessibility service.")
+        body(box, "The parity list with the reason for each line is in the project file PARITY.md.")
+    }
 
-        content.addView(Ui.section(this, "NOT IN THIS VERSION"))
-        para(content, "Math formulas, globals, scripts, timelines with several motions in a row, motion on screen tilt, swipe parallax and more than one animation per layer are left out for later.")
-        return root
+    private fun dp(v: Int): Int = Ui.dp(this, v)
+
+    private fun section(parent: LinearLayout, title: String) {
+        val t = Ui.text(this, title, 13f, Ui.CRIMSON_BRIGHT, true)
+        t.setPadding(0, dp(18), 0, dp(4))
+        parent.addView(t)
+    }
+
+    private fun body(parent: LinearLayout, value: String) {
+        val t = Ui.text(this, value, 14f, Ui.TEXT)
+        t.setLineSpacing(dp(3).toFloat(), 1f)
+        t.setPadding(0, dp(3), 0, dp(3))
+        parent.addView(t)
     }
 }
