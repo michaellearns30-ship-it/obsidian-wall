@@ -6,6 +6,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.provider.Settings
 import com.michaellearns.obsidianwall.core.FormulaData
+import com.michaellearns.obsidianwall.wall.Watch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,7 +41,15 @@ class WallData(private val context: Context) {
             day = dayFmt.format(d),
             batt = batt,
             charging = charging,
-            wifi = wifi
+            wifi = wifi,
+            musicTitle = Watch.musicTitle,
+            musicArtist = Watch.musicArtist,
+            musicAlbum = Watch.musicAlbum,
+            musicState = Watch.musicState,
+            musicPosSec = Watch.musicPosSec,
+            musicLenSec = Watch.musicLenSec,
+            musicPkg = Watch.musicState.takeIf { it != "NONE" }?.let { Watch.musicPkg ?: musicPackageFallback() } ?: "",
+            nowMs = now
         )
     }
 
@@ -66,5 +75,12 @@ class WallData(private val context: Context) {
         } catch (e: Exception) {
             false
         }
+    }
+
+    /** Package of the current player, even when it is paused (musicPkg is set only while playing). */
+    private fun musicPackageFallback(): String = try {
+        Watch.controller?.packageName ?: ""
+    } catch (e: Exception) {
+        ""
     }
 }

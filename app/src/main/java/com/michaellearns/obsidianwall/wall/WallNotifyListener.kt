@@ -3,6 +3,8 @@ package com.michaellearns.obsidianwall.wall
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.MediaMetadata
+import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
@@ -10,6 +12,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import java.util.Locale
 
 /**
  * What the notification listener last saw. It lives in the app's own process, so the
@@ -29,11 +32,52 @@ object Watch {
     /** The app that is playing music, or null. */
     @Volatile var musicPkg: String? = null
 
+    /** Music info from the player that is playing, or else the one that is paused. */
+    @Volatile var musicTitle: String = ""
+    @Volatile var musicArtist: String = ""
+    @Volatile var musicAlbum: String = ""
+    @Volatile var musicState: String = "NONE"
+    @Volatile var musicPosSec: Int = 0
+    @Volatile var musicLenSec: Int = 0
+
+    /** The player we last saw. Used by the music touch actions (play/pause, next, previous, stop). */
+    @Volatile var controller: MediaController? = null
+
     fun clear() {
         connected = false
         foregroundPkg = null
         musicPlaying = false
         musicPkg = null
+        musicTitle = ""
+        musicArtist = ""
+        musicAlbum = ""
+        musicState = "NONE"
+        musicPosSec = 0
+        musicLenSec = 0
+        controller = null
+    }
+
+    /**
+     * Sends one music command to the current player. Needs notification access.
+     * Returns true when a command was sent.
+     */
+    fun control(command: String): Boolean {
+        val c = controller ?: return false
+        return try {
+            val t = c.transportControls
+            when (command.trim().uppercase(Locale.US)) {
+                "TOGGLE" -> if (musicPlaying) t.pause() else t.play()
+                "PLAY" -> t.play()
+                "PAUSE" -> t.pause()
+                "NEXT" -> t.skipToNext()
+                "PREVIOUS", "PREV" -> t.skipToPrevious()
+                "STOP" -> t.stop()
+                else -> return false
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
     }
 }
 
@@ -70,10 +114,12 @@ object NotifAccess {
  * The notification listener service. It needs no Android permission; the user turns it on
  * once in Settings > Notification access (the app shows a button for that page).
  *
- * It is used for two things only:
+ * It is used for these things only:
  * 1. "App open": the package of the newest notification. A music app posts its player
  *    notification when it plays, so this tells us the app is in use.
- * 2. "Music playing": if any media session in the phone says it is playing.
+ * 2. "Music playing" and music info: if any media session in the phone says it is playing,
+ *    and the title, artist, album, state and position of the current player.
+ * 3. Music controls: play/pause, next, previous and stop from a layer tap.
  *
  * It does not read or store the text of notifications. This is not an Accessibility service.
  */
@@ -135,25 +181,76 @@ class WallNotifyListener : NotificationListenerService() {
         }
     }
 
-    /** True when any active media session says it is playing. Polled every 2 seconds while connected. */
+    /**
+     * Reads the media sessions. A playing session wins; if none is playing, a paused or
+     * stopped one is used so the music words and the play button still work.
+     * Polled every 2 seconds while connected.
+     */
     private fun refreshMusic() {
         var playing = false
-        var pkg: String? = null
+        var playingPkg: String? = null
+        var chosen: MediaController? = null
         try {
             val msm = getSystemService(MediaSessionManager::class.java)
             val sessions = msm.getActiveSessions(ComponentName(this, WallNotifyListener::class.java))
+            var fallback: MediaController? = null
             for (c in sessions) {
-                if (c.playbackState?.state == PlaybackState.STATE_PLAYING) {
+                val st = c.playbackState?.state
+                if (st == PlaybackState.STATE_PLAYING) {
+                    chosen = c
                     playing = true
-                    pkg = c.packageName
+                    playingPkg = c.packageName
                     break
                 }
+                val usable = st == PlaybackState.STATE_PAUSED ||
+                    st == PlaybackState.STATE_BUFFERING ||
+                    st == PlaybackState.STATE_STOPPED
+                if (fallback == null && usable) fallback = c
             }
+            if (chosen == null && fallback != null) chosen = fallback
         } catch (e: Exception) {
-            playing = false
+            // No access or the session list is not ready: treat as no player.
+            chosen = null
         }
         Watch.musicPlaying = playing
-        Watch.musicPkg = pkg
+        Watch.musicPkg = playingPkg
+        Watch.controller = chosen
+        val c = chosen
+        if (c == null) {
+            Watch.musicTitle = ""
+            Watch.musicArtist = ""
+            Watch.musicAlbum = ""
+            Watch.musicState = "NONE"
+            Watch.musicPosSec = 0
+            Watch.musicLenSec = 0
+            return
+        }
+        try {
+            val md: MediaMetadata? = c.metadata
+            Watch.musicTitle = md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: ""
+            Watch.musicArtist = md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
+            Watch.musicAlbum = md?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
+            val state = c.playbackState
+            Watch.musicState = stateName(state?.state)
+            Watch.musicPosSec = ((state?.position ?: 0L) / 1000L).toInt().coerceAtLeast(0)
+            val dur = md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+            Watch.musicLenSec = (dur / 1000L).toInt().coerceAtLeast(0)
+        } catch (e: Exception) {
+            // Keep the last known info.
+        }
+    }
+
+    private fun stateName(state: Int?): String = when (state) {
+        PlaybackState.STATE_PLAYING -> "PLAYING"
+        PlaybackState.STATE_PAUSED -> "PAUSED"
+        PlaybackState.STATE_STOPPED -> "STOPPED"
+        PlaybackState.STATE_BUFFERING -> "BUFFERING"
+        PlaybackState.STATE_ERROR -> "ERROR"
+        PlaybackState.STATE_FAST_FORWARDING -> "FORWARDING"
+        PlaybackState.STATE_REWINDING -> "REWINDING"
+        PlaybackState.STATE_SKIPPING_TO_NEXT -> "SKIPPING_FORWARDS"
+        PlaybackState.STATE_SKIPPING_TO_PREVIOUS -> "SKIPPING_BACKWARDS"
+        else -> "NONE"
     }
 
     companion object {

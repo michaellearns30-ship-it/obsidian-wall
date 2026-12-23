@@ -27,6 +27,11 @@ object WallActions {
                     context.startActivity(intent)
                     true
                 }
+                TapKind.MUSIC -> {
+                    // Sends play/pause, next, previous or stop to the current music player.
+                    // Needs notification access; with access off nothing happens.
+                    Watch.control(action.value)
+                }
                 TapKind.NONE -> false
             }
         } catch (e: Exception) {
