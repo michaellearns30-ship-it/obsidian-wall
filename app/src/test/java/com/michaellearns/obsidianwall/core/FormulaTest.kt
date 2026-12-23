@@ -90,7 +90,13 @@ class FormulaTest {
     @Test
     fun helpListsEveryTokenTheCodeUnderstands() {
         val names = Formula.TOKENS.map { it.name }.toSet()
-        assertEquals(setOf("time", "time12", "date", "day", "batt", "charging", "wifi"), names)
+        assertEquals(
+            setOf(
+                "time", "time12", "date", "day", "batt", "charging", "wifi",
+                "hour", "minute", "second", "title", "artist", "album", "state", "pos", "len"
+            ),
+            names
+        )
         for (t in Formula.TOKENS) {
             val out = Formula.render("\$${t.name}\$", Formula.sample())
             assertTrue("token ${t.name} should render", out != "\$${t.name}\$")
