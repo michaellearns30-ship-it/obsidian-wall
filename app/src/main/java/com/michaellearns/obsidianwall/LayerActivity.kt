@@ -15,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.michaellearns.obsidianwall.core.Design
+import com.michaellearns.obsidianwall.core.ICON_GLYPHS
 import com.michaellearns.obsidianwall.core.Layer
 import com.michaellearns.obsidianwall.core.LayerType
 import com.michaellearns.obsidianwall.core.SWATCHES
@@ -69,11 +70,12 @@ class LayerActivity : Activity() {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 
-    private fun titleFor(t: LayerType): String = when (t) {
+    private fun titleFor(l: Layer): String = when (l.type) {
         LayerType.TEXT -> "EDIT TEXT"
         LayerType.SHAPE -> "EDIT SHAPE"
         LayerType.IMAGE -> "EDIT IMAGE"
-        LayerType.PROGRESS -> "EDIT BAR"
+        LayerType.PROGRESS -> if (l.shape == ShapeKind.CIRCLE) "EDIT RING" else "EDIT BAR"
+        LayerType.ICON -> "EDIT ICON"
     }
 
     /** Applies an edit to the selected layer and saves at once, so the preview and wallpaper follow. */
@@ -117,7 +119,7 @@ class LayerActivity : Activity() {
         top.orientation = LinearLayout.HORIZONTAL
         top.gravity = Gravity.CENTER_VERTICAL
         top.addView(
-            Ui.text(this, titleFor(current.type), 18f, Ui.CREAM, true),
+            Ui.text(this, titleFor(current), 18f, Ui.CREAM, true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
         val done = Ui.button(this, "DONE", true, 50)
@@ -146,6 +148,7 @@ class LayerActivity : Activity() {
             LayerType.SHAPE -> buildShapeControls(content)
             LayerType.IMAGE -> buildImageControls(content)
             LayerType.PROGRESS -> buildProgressControls(content)
+            LayerType.ICON -> buildIconControls(content)
         }
         buildCommonControls(content)
         return root
@@ -179,10 +182,36 @@ class LayerActivity : Activity() {
         parent.addView(Ui.swatches(this, SWATCHES, current.color) { c -> change(current.copy(color = c)) })
     }
 
+    private fun buildIconControls(parent: LinearLayout) {
+        addSection(parent, "SYMBOL")
+        val idx = ICON_GLYPHS.indexOf(current.text).let { if (it < 0) 0 else it }
+        parent.addView(
+            Ui.Choices(this, ICON_GLYPHS, idx, columns = 8, heightDp = 46, textSizeSp = 20f) { i ->
+                change(current.copy(text = ICON_GLYPHS[i]))
+            }
+        )
+        val note = Ui.text(this, "Built-in symbols. Font icon packs are not in this version.", 11f, Ui.DIM)
+        note.setPadding(0, dp(6), 0, 0)
+        parent.addView(note)
+
+        addSection(parent, "SIZE")
+        parent.addView(
+            Ui.sliderRow(this, "Icon size", 16, 140, 2, current.fontSize.toInt().coerceIn(16, 140), " sp") { v ->
+                change(current.copy(fontSize = v.toFloat()))
+            }
+        )
+
+        addSection(parent, "COLOR")
+        parent.addView(Ui.swatches(this, SWATCHES, current.color) { c -> change(current.copy(color = c)) })
+    }
+
     private fun buildShapeControls(parent: LinearLayout) {
         addSection(parent, "SHAPE")
         parent.addView(
-            Ui.Segmented(this, listOf("RECT", "ROUNDED", "CIRCLE"), current.shape.ordinal) { i ->
+            Ui.Choices(
+                this, listOf("RECT", "ROUNDED", "CIRCLE", "TRIANGLE", "LINE"),
+                current.shape.ordinal, columns = 3, heightDp = 46
+            ) { i ->
                 change(current.copy(shape = ShapeKind.values()[i]))
             }
         )
@@ -222,6 +251,16 @@ class LayerActivity : Activity() {
         note.setPadding(0, dp(6), 0, 0)
         parent.addView(note)
 
+        addSection(parent, "STYLE")
+        parent.addView(
+            Ui.Segmented(this, listOf("BAR", "RING"), if (current.shape == ShapeKind.CIRCLE) 1 else 0, 46) { i ->
+                change(current.copy(shape = if (i == 1) ShapeKind.CIRCLE else ShapeKind.RECT))
+            }
+        )
+        val styleNote = Ui.text(this, "BAR fills from the left. RING fills a circle from the top; make width and height the same for a full circle.", 11f, Ui.DIM)
+        styleNote.setPadding(0, dp(6), 0, 0)
+        parent.addView(styleNote)
+
         addSection(parent, "FILL COLOR")
         parent.addView(Ui.swatches(this, SWATCHES, current.color) { c -> change(current.copy(color = c)) })
 
@@ -258,10 +297,16 @@ class LayerActivity : Activity() {
 
         addSection(parent, "TAP ACTION")
         parent.addView(
-            Ui.Segmented(this, listOf("NONE", "OPEN APP", "OPEN URL"), current.action.kind.ordinal) { i ->
+            Ui.Segmented(this, listOf("NONE", "OPEN APP", "OPEN URL", "MUSIC"), current.action.kind.ordinal) { i ->
                 val kind = TapKind.values()[i]
-                val old = current.action.value
-                change(current.copy(action = if (kind == current.action.kind) current.action else TapAction(kind, if (kind == TapKind.NONE) "" else old)))
+                if (kind != current.action.kind) {
+                    val nextValue = when (kind) {
+                        TapKind.NONE -> ""
+                        TapKind.APP, TapKind.URL -> ""
+                        TapKind.MUSIC -> "TOGGLE"
+                    }
+                    change(current.copy(action = TapAction(kind, nextValue)))
+                }
                 renderActionDetail()
             }
         )
@@ -272,7 +317,7 @@ class LayerActivity : Activity() {
         parent.addView(box)
         renderActionDetail()
 
-        val tapNote = Ui.text(this, "A tap action runs when you tap the layer on the home screen. The preview here ignores taps.", 11f, Ui.DIM)
+        val tapNote = Ui.text(this, "A tap action runs when you tap the layer on the home screen. The preview here ignores taps. MUSIC needs notification access.", 11f, Ui.DIM)
         tapNote.setPadding(0, dp(6), 0, 0)
         parent.addView(tapNote)
 
@@ -331,6 +376,23 @@ class LayerActivity : Activity() {
                 urlWarn = warn
                 box.addView(warn)
                 showUrlWarn(current.action.value)
+            }
+            TapKind.MUSIC -> {
+                val cmds = listOf("PLAY/PAUSE", "NEXT", "PREVIOUS", "STOP")
+                val vals = listOf("TOGGLE", "NEXT", "PREVIOUS", "STOP")
+                val cur = vals.indexOf(TapRules.validMusicCommand(current.action.value) ?: "TOGGLE")
+                box.addView(
+                    Ui.Segmented(this, cmds, if (cur < 0) 0 else cur, 46) { i ->
+                        change(current.copy(action = TapAction(TapKind.MUSIC, vals[i])))
+                    }
+                )
+                val note = Ui.text(
+                    this,
+                    "Controls the music app that is playing or paused. Needs notification access; with access off nothing happens.",
+                    11f, Ui.DIM
+                )
+                note.setPadding(0, dp(6), 0, 0)
+                box.addView(note)
             }
         }
     }
